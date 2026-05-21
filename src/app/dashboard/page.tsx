@@ -6,6 +6,7 @@ import { useAuth } from '@/context/auth-context';
 import { useRouter } from 'next/navigation';
 import { InvoiceDetail } from '@/modules/finance/components/InvoiceDetail';
 import { Payments } from '@/modules/finance/components/Payments';
+import { Expenses } from '@/modules/finance/components/Expenses';
 import { CheckInButton } from '@/modules/hcm/components/CheckInButton';
 import {
   Home,
@@ -2854,6 +2855,8 @@ export default function DashboardPage() {
                   )
                 ) : financeSubTab === 'payments' ? (
                   <Payments activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
+                ) : financeSubTab === 'expenses' ? (
+                  <Expenses activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center text-slate-400">
                     <BarChart3 size={48} strokeWidth={1} className="mb-4 text-slate-300" />
