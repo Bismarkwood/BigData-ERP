@@ -345,6 +345,7 @@ export function Payments({ activeColorBg, activeColorText }: PaymentsProps) {
         isOpen={isRecordOpen}
         onClose={() => setIsRecordOpen(false)}
         activeColorBg={activeColorBg}
+        activeColorText={activeColorText}
       />
       <MakePaymentModal
         isOpen={isMakeOpen}

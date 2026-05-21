@@ -7,7 +7,9 @@ import { useRouter } from 'next/navigation';
 import { InvoiceDetail } from '@/modules/finance/components/InvoiceDetail';
 import { Payments } from '@/modules/finance/components/Payments';
 import { Expenses } from '@/modules/finance/components/Expenses';
+import { Budgets } from '@/modules/finance/components/Budgets';
 import { CheckInButton } from '@/modules/hcm/components/CheckInButton';
+import { FormInput } from '@/components/shared/FormInput';
 import {
   Home,
   Calendar as CalendarIcon,
@@ -294,6 +296,8 @@ export default function DashboardPage() {
   const [invoiceTab, setInvoiceTab] = useState<string>('all');
   const [isNewInvoiceOpen, setIsNewInvoiceOpen] = useState<boolean>(false);
   const [selectedInvoice, setSelectedInvoice] = useState<string | null>(null);
+  const [newInvoiceDate, setNewInvoiceDate] = useState<string>('2026-05-21');
+  const [newInvoiceDueDate, setNewInvoiceDueDate] = useState<string>('2026-06-04');
 
   // Add event form fields
   const [newEventTitle, setNewEventTitle] = useState<string>('');
@@ -2857,6 +2861,8 @@ export default function DashboardPage() {
                   <Payments activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
                 ) : financeSubTab === 'expenses' ? (
                   <Expenses activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
+                ) : financeSubTab === 'budgets' ? (
+                  <Budgets activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center text-slate-400">
                     <BarChart3 size={48} strokeWidth={1} className="mb-4 text-slate-300" />
@@ -3489,20 +3495,22 @@ export default function DashboardPage() {
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Invoice Date</label>
-                    <div className="flex w-full items-center gap-3 rounded-[14px] border border-[#D8E0EC] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] cursor-pointer hover:border-slate-300 transition-all">
-                      <CalendarIcon size={18} className="text-[#0D8BFF]" />
-                      <span className="text-[14px] font-bold text-slate-900">21 May 2026</span>
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Due Date</label>
-                    <div className="flex w-full items-center gap-3 rounded-[14px] border border-[#D8E0EC] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] cursor-pointer hover:border-slate-300 transition-all">
-                      <CalendarIcon size={18} className="text-[#0D8BFF]" />
-                      <span className="text-[14px] font-bold text-slate-900">04 Jun 2026</span>
-                    </div>
-                  </div>
+                  <FormInput
+                    label="Invoice Date"
+                    value={newInvoiceDate}
+                    onChange={setNewInvoiceDate}
+                    type="date"
+                    activeColorText={activeColor.text}
+                    required
+                  />
+                  <FormInput
+                    label="Due Date"
+                    value={newInvoiceDueDate}
+                    onChange={setNewInvoiceDueDate}
+                    type="date"
+                    activeColorText={activeColor.text}
+                    required
+                  />
                 </div>
               </div>
 

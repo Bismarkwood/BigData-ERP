@@ -107,10 +107,10 @@ export function ComboSelect({
           setIsOpen(v => !v);
           setTimeout(() => inputRef.current?.focus(), 50);
         }}
-        className={`relative flex w-full items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-left text-[13px] font-medium outline-none transition-all hover:border-slate-300 ${
+        className={`relative flex w-full items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-left text-[13px] font-medium outline-none transition-all hover:border-slate-400 ${
           isOpen
             ? 'border-[#007fff] ring-[3px] ring-[#007fff]/10'
-            : 'border-slate-200'
+            : 'border-slate-300'
         } ${value ? 'text-slate-800' : 'text-slate-400'}`}
       >
         <span className="flex items-center gap-2 truncate">

@@ -32,7 +32,7 @@ export function FormTextarea({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={rows}
-        className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#007fff] focus:ring-[3px] focus:ring-[#007fff]/10"
+        className="w-full resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 hover:border-slate-400 focus:border-[#007fff] focus:ring-[3px] focus:ring-[#007fff]/10"
       />
     </div>
   );

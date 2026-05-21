@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Plus, Search, ChevronDown, MoreHorizontal, Calendar as CalendarIcon,
   CheckCircle, Clock, XCircle, X, Download, Upload, FileText, ArrowLeft,
@@ -33,7 +33,15 @@ interface Expense {
   receiptUrl?: string;
   receiptName?: string;
   note?: string;
+  linkedBudgetId?: string;
+  linkedBudgetName?: string;
   activityLog: { time: string; user: string; action: string }[];
+}
+
+interface MiniBudget {
+  id: string;
+  name: string;
+  status: string;
 }
 
 const CATEGORIES = [
@@ -63,58 +71,64 @@ const initialExpenses: Expense[] = [
   {
     id: 'EXP-001',
     date: '2026-05-21',
-    description: 'AWS hosting bill',
-    category: 'Cloud Services',
-    submittedBy: 'Ransford',
-    departmentProject: 'IT Operations',
-    amount: 4200,
+    description: 'Social media ads',
+    category: 'Marketing',
+    submittedBy: 'Eva',
+    departmentProject: 'Marketing',
+    amount: 5000,
     currency: 'GHS',
     status: 'Approved',
     paidBy: 'Company',
     paymentMethod: 'Card',
-    receiptName: 'aws-billing-may2026.pdf',
-    note: 'Monthly recurring charges for application servers.',
+    receiptName: 'fb-ads-receipt.pdf',
+    note: 'Facebook and Google campaign advertising costs.',
+    linkedBudgetId: 'BGT-003',
+    linkedBudgetName: 'Marketing Campaign Budget',
     activityLog: [
-      { time: '21 May 2026, 09:00 AM', user: 'Ransford', action: 'Expense submitted' },
+      { time: '21 May 2026, 09:00 AM', user: 'Eva', action: 'Expense submitted' },
       { time: '21 May 2026, 11:30 AM', user: 'Finance Lead', action: 'Expense approved' }
     ]
   },
   {
     id: 'EXP-002',
     date: '2026-05-20',
-    description: 'Client meeting transport',
-    category: 'Transport',
+    description: 'Video production',
+    category: 'Marketing',
     submittedBy: 'Eva',
-    departmentProject: 'Business Dev',
-    amount: 180,
+    departmentProject: 'Marketing',
+    amount: 4500,
     currency: 'GHS',
-    status: 'Pending',
-    paidBy: 'Staff',
-    paymentMethod: 'Mobile Money',
-    receiptName: 'uber-receipt-4482.png',
-    note: 'Uber ride to Ghana Shippers Authority office.',
+    status: 'Approved',
+    paidBy: 'Company',
+    paymentMethod: 'Bank Transfer',
+    receiptName: 'video-invoice.pdf',
+    note: 'Promo video shoot and editing services.',
+    linkedBudgetId: 'BGT-003',
+    linkedBudgetName: 'Marketing Campaign Budget',
     activityLog: [
-      { time: '20 May 2026, 04:15 PM', user: 'Eva', action: 'Expense submitted' }
+      { time: '20 May 2026, 10:00 AM', user: 'Eva', action: 'Expense submitted' },
+      { time: '20 May 2026, 02:00 PM', user: 'Finance Lead', action: 'Expense approved' }
     ]
   },
   {
     id: 'EXP-003',
-    date: '2026-05-18',
-    description: 'Office internet',
-    category: 'Utilities',
-    submittedBy: 'Admin',
-    departmentProject: 'Operations',
-    amount: 950,
+    date: '2026-05-19',
+    description: 'Event printing',
+    category: 'Marketing',
+    submittedBy: 'Eva',
+    departmentProject: 'Marketing',
+    amount: 3000,
     currency: 'GHS',
-    status: 'Paid',
+    status: 'Approved',
     paidBy: 'Company',
-    paymentMethod: 'Bank Transfer',
-    receiptName: 'telecom-invoice-utilities.pdf',
-    note: 'Fibre broadband subscription payment for HQ.',
+    paymentMethod: 'Card',
+    receiptName: 'flyers-printing.png',
+    note: 'Flyers and banner printing for the product launch.',
+    linkedBudgetId: 'BGT-003',
+    linkedBudgetName: 'Marketing Campaign Budget',
     activityLog: [
-      { time: '18 May 2026, 10:00 AM', user: 'Admin', action: 'Expense submitted' },
-      { time: '18 May 2026, 01:00 PM', user: 'Finance Lead', action: 'Expense approved' },
-      { time: '19 May 2026, 09:30 AM', user: 'Accounts Clerk', action: 'Marked as Paid' }
+      { time: '19 May 2026, 11:00 AM', user: 'Eva', action: 'Expense submitted' },
+      { time: '19 May 2026, 04:00 PM', user: 'Finance Lead', action: 'Expense approved' }
     ]
   },
   {
@@ -131,15 +145,210 @@ const initialExpenses: Expense[] = [
     paymentMethod: 'Cash',
     receiptName: 'field-allowances-sig.pdf',
     note: 'Per diem allowances and vehicle fueling for site visits.',
+    linkedBudgetId: 'BGT-002',
+    linkedBudsetName: 'ForestTraceAI Field Budget',
     activityLog: [
       { time: '17 May 2026, 08:30 AM', user: 'GIS Team', action: 'Expense submitted' },
       { time: '17 May 2026, 03:00 PM', user: 'Project Manager', action: 'Expense approved' }
+    ]
+  },
+  {
+    id: 'EXP-005',
+    date: '2026-05-20',
+    description: 'Client meeting transport',
+    category: 'Transport',
+    submittedBy: 'Eva',
+    departmentProject: 'Business Dev',
+    amount: 180,
+    currency: 'GHS',
+    status: 'Pending',
+    paidBy: 'Staff',
+    paymentMethod: 'Mobile Money',
+    receiptName: 'uber-receipt-4482.png',
+    note: 'Uber ride to Ghana Shippers Authority office.',
+    linkedBudgetId: 'BGT-003',
+    linkedBudsetName: 'Marketing Campaign Budget',
+    activityLog: [
+      { time: '20 May 2026, 04:15 PM', user: 'Eva', action: 'Expense submitted' }
+    ]
+  },
+  {
+    id: 'EXP-006',
+    date: '2026-05-14',
+    description: 'Marketing consultancy',
+    category: 'Marketing',
+    submittedBy: 'Eva',
+    departmentProject: 'Marketing',
+    amount: 2500,
+    currency: 'GHS',
+    status: 'Approved',
+    paidBy: 'Company',
+    paymentMethod: 'Bank Transfer',
+    receiptName: 'consultancy-receipt.pdf',
+    note: 'External expert strategy consulting fees.',
+    linkedBudgetId: 'BGT-003',
+    linkedBudsetName: 'Marketing Campaign Budget',
+    activityLog: [
+      { time: '14 May 2026, 09:30 AM', user: 'Eva', action: 'Expense submitted' },
+      { time: '14 May 2026, 01:00 PM', user: 'Finance Lead', action: 'Expense approved' }
+    ]
+  },
+  {
+    id: 'EXP-007',
+    date: '2026-05-21',
+    description: 'AWS hosting bill',
+    category: 'Cloud Services',
+    submittedBy: 'Ransford',
+    departmentProject: 'IT Operations',
+    amount: 24000,
+    currency: 'GHS',
+    status: 'Approved',
+    paidBy: 'Company',
+    paymentMethod: 'Card',
+    receiptName: 'aws-billing-may2026.pdf',
+    note: 'Monthly recurring charges for application servers.',
+    linkedBudgetId: 'BGT-001',
+    linkedBudsetName: 'AWS Operations Budget',
+    activityLog: [
+      { time: '21 May 2026, 09:00 AM', user: 'Ransford', action: 'Expense submitted' },
+      { time: '21 May 2026, 11:30 AM', user: 'Finance Lead', action: 'Expense approved' }
+    ]
+  },
+  {
+    id: 'EXP-008',
+    date: '2026-05-18',
+    description: 'Office internet',
+    category: 'Utilities',
+    submittedBy: 'Admin',
+    departmentProject: 'Operations',
+    amount: 950,
+    currency: 'GHS',
+    status: 'Paid',
+    paidBy: 'Company',
+    paymentMethod: 'Bank Transfer',
+    receiptName: 'telecom-invoice-utilities.pdf',
+    note: 'Fibre broadband subscription payment for HQ.',
+    linkedBudgetId: 'BGT-001',
+    linkedBudsetName: 'AWS Operations Budget',
+    activityLog: [
+      { time: '18 May 2026, 10:00 AM', user: 'Admin', action: 'Expense submitted' },
+      { time: '18 May 2026, 01:00 PM', user: 'Finance Lead', action: 'Expense approved' },
+      { time: '19 May 2026, 09:30 AM', user: 'Accounts Clerk', action: 'Marked as Paid' }
+    ]
+  },
+  {
+    id: 'EXP-009',
+    date: '2026-05-15',
+    description: 'Cloud database cluster subscription',
+    category: 'Cloud Services',
+    submittedBy: 'Ransford',
+    departmentProject: 'IT Operations',
+    amount: 3050,
+    currency: 'GHS',
+    status: 'Approved',
+    paidBy: 'Company',
+    paymentMethod: 'Card',
+    receiptName: 'db-cluster-receipt.pdf',
+    note: 'Cloud database cluster subscription billing.',
+    linkedBudgetId: 'BGT-001',
+    linkedBudsetName: 'AWS Operations Budget',
+    activityLog: [
+      { time: '15 May 2026, 10:00 AM', user: 'Ransford', action: 'Expense submitted' },
+      { time: '15 May 2026, 03:00 PM', user: 'Finance Lead', action: 'Expense approved' }
+    ]
+  },
+  {
+    id: 'EXP-011',
+    date: '2026-05-12',
+    description: 'Field surveying vehicle fuel',
+    category: 'Transport',
+    submittedBy: 'GIS Team',
+    departmentProject: 'ForestTraceAI',
+    amount: 16300,
+    currency: 'GHS',
+    status: 'Approved',
+    paidBy: 'Company',
+    paymentMethod: 'Bank Transfer',
+    receiptName: 'fuel-coupon-billing.pdf',
+    note: 'Fuel supply coupons for project site trucks.',
+    linkedBudgetId: 'BGT-002',
+    linkedBudsetName: 'ForestTraceAI Field Budget',
+    activityLog: [
+      { time: '12 May 2026, 09:00 AM', user: 'GIS Team', action: 'Expense submitted' },
+      { time: '12 May 2026, 02:00 PM', user: 'Project Manager', action: 'Expense approved' }
+    ]
+  },
+  {
+    id: 'EXP-012',
+    date: '2026-05-08',
+    description: 'Deep forest satellite mapping contract',
+    category: 'Project Cost',
+    submittedBy: 'GIS Team',
+    departmentProject: 'ForestTraceAI',
+    amount: 33500,
+    currency: 'GHS',
+    status: 'Approved',
+    paidBy: 'Company',
+    paymentMethod: 'Bank Transfer',
+    receiptName: 'satellite-mapping-invoice.pdf',
+    note: 'Payment to satellite provider for high-resolution images.',
+    linkedBudgetId: 'BGT-002',
+    linkedBudsetName: 'ForestTraceAI Field Budget',
+    activityLog: [
+      { time: '08 May 2026, 11:00 AM', user: 'GIS Team', action: 'Expense submitted' },
+      { time: '08 May 2026, 04:00 PM', user: 'Project Manager', action: 'Expense approved' }
+    ]
+  },
+  {
+    id: 'EXP-014',
+    date: '2026-05-18',
+    description: 'Engineering hiring agency retainer',
+    category: 'Professional Fees',
+    submittedBy: 'HR Team',
+    departmentProject: 'HR Operations',
+    amount: 8000,
+    currency: 'GHS',
+    status: 'Approved',
+    paidBy: 'Company',
+    paymentMethod: 'Bank Transfer',
+    receiptName: 'recruiter-invoice.pdf',
+    note: 'Retainer fee for senior engineering talent acquisition.',
+    linkedBudgetId: 'BGT-004',
+    linkedBudsetName: 'HR Recruiting Budget',
+    activityLog: [
+      { time: '18 May 2026, 09:00 AM', user: 'HR Team', action: 'Expense submitted' },
+      { time: '18 May 2026, 11:00 AM', user: 'Finance Lead', action: 'Expense approved' }
+    ]
+  },
+  {
+    id: 'EXP-015',
+    date: '2026-05-11',
+    description: 'HR SaaS payroll integration setup',
+    category: 'Software Subscription',
+    submittedBy: 'HR Team',
+    departmentProject: 'HR Operations',
+    amount: 6200,
+    currency: 'GHS',
+    status: 'Approved',
+    paidBy: 'Company',
+    paymentMethod: 'Card',
+    receiptName: 'saas-payroll-setup.pdf',
+    note: 'Yearly subscription for remote contractor payroll software.',
+    linkedBudgetId: 'BGT-004',
+    linkedBudsetName: 'HR Recruiting Budget',
+    activityLog: [
+      { time: '11 May 2026, 10:00 AM', user: 'HR Team', action: 'Expense submitted' },
+      { time: '11 May 2026, 01:30 PM', user: 'Finance Lead', action: 'Expense approved' }
     ]
   }
 ];
 
 export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [availableBudgets, setAvailableBudgets] = useState<MiniBudget[]>([]);
+  const [formLinkedBudgetId, setFormLinkedBudgetId] = useState('');
+  
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'approved' | 'paid' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -165,6 +374,54 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
   const [formNote, setFormNote] = useState('');
   const [attachedFileName, setAttachedFileName] = useState<string>('');
 
+  // Load from localStorage on mount
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('bigdata_erp_expenses');
+      if (stored) {
+        try {
+          setExpenses(JSON.parse(stored));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      setIsLoaded(true);
+    }
+  }, []);
+
+  // Save to localStorage on change
+  useEffect(() => {
+    if (isLoaded && typeof window !== 'undefined') {
+      localStorage.setItem('bigdata_erp_expenses', JSON.stringify(expenses));
+    }
+  }, [expenses, isLoaded]);
+
+  // Load available budgets from localStorage when modal is opened or component loads
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const storedBudgets = localStorage.getItem('bigdata_erp_budgets');
+      if (storedBudgets) {
+        try {
+          const parsed = JSON.parse(storedBudgets);
+          // Only show active budgets (not Closed, not Draft)
+          const activeBudgets = parsed.filter((b: MiniBudget) => b.status !== 'Closed' && b.status !== 'Draft');
+          setAvailableBudgets(activeBudgets);
+        } catch (e) {
+          console.error(e);
+        }
+      } else {
+        // Fallback active budgets
+        const activeBudgets = [
+          { id: 'BGT-001', name: 'AWS Operations Budget' },
+          { id: 'BGT-002', name: 'ForestTraceAI Field Budget' },
+          { id: 'BGT-003', name: 'Marketing Campaign Budget' },
+          { id: 'BGT-004', name: 'HR Recruiting Budget' },
+        ];
+        setAvailableBudgets(activeBudgets);
+      }
+    }
+  }, [isNewModalOpen, isLoaded]);
+
   // Selected expense detail tab state
   const [detailTab, setDetailTab] = useState<'details' | 'receipt' | 'timeline' | 'payment'>('details');
 
@@ -180,6 +437,8 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
     if (!formDesc || !formCategory || !formAmount || !formDeptProject) return;
 
     const nextId = `EXP-00${expenses.length + 1}`;
+    const selectedBudget = availableBudgets.find(b => b.id === formLinkedBudgetId);
+    
     const newRecord: Expense = {
       id: nextId,
       date: formDate,
@@ -194,6 +453,8 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
       paymentMethod: formPaymentMethod,
       receiptName: attachedFileName || undefined,
       note: formNote || undefined,
+      linkedBudgetId: formLinkedBudgetId || undefined,
+      linkedBudsetName: selectedBudget ? selectedBudget.name : undefined,
       activityLog: [
         { time: '21 May 2026, 03:30 PM', user: 'Current User', action: 'Expense submitted' }
       ]
@@ -212,6 +473,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
     setFormPaymentMethod('Cash');
     setFormNote('');
     setAttachedFileName('');
+    setFormLinkedBudgetId('');
   };
 
   // Row actions execution
@@ -423,6 +685,15 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                         <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Paid By</div>
                         <div className="mt-1.5 text-sm font-semibold text-slate-800">{selectedExpense.paidBy}</div>
                       </div>
+                      {selectedExpense.linkedBudgetName && (
+                        <div>
+                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Linked Budget</div>
+                          <div className="mt-1.5 text-sm font-semibold text-blue-600 flex items-center gap-1.5 font-bold">
+                            <Briefcase size={13} className="text-blue-500" />
+                            {selectedExpense.linkedBudgetName}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {selectedExpense.note && (
@@ -653,7 +924,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search expense, staff, vendor, or project..."
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-[13px] font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#0D8BFF] focus:bg-white focus:shadow-[0_0_0_3px_rgba(13,139,255,0.12)]"
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pl-9 pr-4 text-[13px] font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#0D8BFF] focus:bg-white focus:shadow-[0_0_0_3px_rgba(13,139,255,0.12)]"
                   />
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -662,7 +933,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
-                      className="appearance-none flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-3.5 pr-8 py-1.5 text-[12px] font-bold text-slate-600 hover:bg-slate-50 outline-none cursor-pointer"
+                      className="appearance-none flex items-center gap-2 rounded-full border border-slate-300 bg-white pl-3.5 pr-8 py-1.5 text-[12px] font-bold text-slate-600 hover:border-slate-400 outline-none cursor-pointer"
                     >
                       <option value="All">Status: All</option>
                       <option value="Pending">Pending</option>
@@ -678,7 +949,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                     <select
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
-                      className="appearance-none flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-3.5 pr-8 py-1.5 text-[12px] font-bold text-slate-600 hover:bg-slate-50 outline-none cursor-pointer"
+                      className="appearance-none flex items-center gap-2 rounded-full border border-slate-300 bg-white pl-3.5 pr-8 py-1.5 text-[12px] font-bold text-slate-600 hover:border-slate-400 outline-none cursor-pointer"
                     >
                       <option value="All">Category: All</option>
                       {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -691,7 +962,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                     <select
                       value={dateFilter}
                       onChange={(e) => setDateFilter(e.target.value)}
-                      className="appearance-none flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-3.5 pr-8 py-1.5 text-[12px] font-bold text-slate-600 hover:bg-slate-50 outline-none cursor-pointer"
+                      className="appearance-none flex items-center gap-2 rounded-full border border-slate-300 bg-white pl-3.5 pr-8 py-1.5 text-[12px] font-bold text-slate-600 hover:border-slate-400 outline-none cursor-pointer"
                     >
                       <option value="This Month">Date: This Month</option>
                       <option value="Last Month">Last Month</option>
@@ -705,7 +976,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                     <select
                       value={deptFilter}
                       onChange={(e) => setDeptFilter(e.target.value)}
-                      className="appearance-none flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-3.5 pr-8 py-1.5 text-[12px] font-bold text-slate-600 hover:bg-slate-50 outline-none cursor-pointer"
+                      className="appearance-none flex items-center gap-2 rounded-full border border-slate-300 bg-white pl-3.5 pr-8 py-1.5 text-[12px] font-bold text-slate-600 hover:border-slate-400 outline-none cursor-pointer"
                     >
                       <option value="All">Department: All</option>
                       {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
@@ -892,6 +1163,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                   value={formDate}
                   onChange={setFormDate}
                   type="date"
+                  activeColorText={activeColorText}
                   required
                 />
 
@@ -959,7 +1231,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                     <select
                       value={formPaymentMethod}
                       onChange={(e) => setFormPaymentMethod(e.target.value as 'Cash' | 'Bank Transfer' | 'Mobile Money' | 'Card')}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-semibold text-slate-800 outline-none transition-all cursor-pointer hover:border-slate-300 focus:border-[#007fff]"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] font-semibold text-slate-800 outline-none transition-all cursor-pointer hover:border-slate-400 focus:border-[#007fff]"
                     >
                       <option value="Cash">Cash</option>
                       <option value="Bank Transfer">Bank Transfer</option>
@@ -967,6 +1239,22 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                       <option value="Card">Card</option>
                     </select>
                   </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Link to Budget</label>
+                <div className="relative">
+                  <select
+                    value={formLinkedBudgetId}
+                    onChange={(e) => setFormLinkedBudgetId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] font-semibold text-slate-800 outline-none transition-all cursor-pointer hover:border-slate-400 focus:border-[#007fff]"
+                  >
+                    <option value="">-- No Linked Budget --</option>
+                    {availableBudgets.map(b => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
