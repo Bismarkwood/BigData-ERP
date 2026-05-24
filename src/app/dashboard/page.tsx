@@ -6,9 +6,17 @@ import { useAuth } from '@/context/auth-context';
 import { useRouter } from 'next/navigation';
 import { InvoiceDetail } from '@/modules/finance/components/InvoiceDetail';
 import { Payments } from '@/modules/finance/components/Payments';
+import { ChartOfAccounts } from '@/modules/finance/components/ChartOfAccounts';
 import { Expenses } from '@/modules/finance/components/Expenses';
 import { Budgets } from '@/modules/finance/components/Budgets';
+import { Reports } from '@/modules/finance/components/Reports';
 import { CheckInButton } from '@/modules/hcm/components/CheckInButton';
+import { AddEmployeeDrawer } from '@/modules/hcm/components/AddEmployeeDrawer';
+import { EmployeeProfile } from '@/modules/hcm/components/EmployeeProfile';
+import { PayrollModule } from '@/modules/hcm/components/PayrollModule';
+import { LeaveModule } from '@/modules/hcm/components/LeaveModule';
+import { AttendanceModule } from '@/modules/hcm/components/AttendanceModule';
+import { RecruitmentModule } from '@/modules/hcm/components/RecruitmentModule';
 import { FormInput } from '@/components/shared/FormInput';
 import {
   Home,
@@ -54,6 +62,8 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   FileText,
+  Download,
+  Zap,
 } from 'lucide-react';
 
 // Color themes mapping
@@ -124,6 +134,9 @@ interface Message {
   content: string;
   timestamp: string;
 }
+
+type FinanceSubTab = 'overview' | 'general-ledger' | 'chart-of-accounts' | 'invoices' | 'payments' | 'expenses' | 'taxes' | 'budgets' | 'reports';
+type HcmSubTab = 'employee-records' | 'payroll' | 'leave' | 'attendance' | 'recruitment' | 'performance' | 'learning' | 'self-service';
 
 export default function DashboardPage() {
   const { user, logout, isLoading } = useAuth();
@@ -265,9 +278,13 @@ export default function DashboardPage() {
   const [settingsTab, setSettingsTab] = useState<'general' | 'branding' | 'billing'>('general');
   
   // Finance Sub Tab Selector
-  type FinanceSubTab = 'overview' | 'general-ledger' | 'invoices' | 'payments' | 'expenses' | 'taxes' | 'budgets' | 'reports';
   const [financeSubTab, setFinanceSubTab] = useState<FinanceSubTab>('overview');
   const [glTab, setGlTab] = useState<'entries' | 'accounts'>('entries');
+
+  // HCM Sub Tab Selector
+  const [hcmSubTab, setHcmSubTab] = useState<HcmSubTab>('employee-records');
+  const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
 
   // Modals visibility states
   const [isAddChannelOpen, setIsAddChannelOpen] = useState<boolean>(false);
@@ -730,6 +747,13 @@ export default function DashboardPage() {
           background: #7c9fff;
           transition: all 0.2s;
         }
+        .srail-btn.hcm-active.active {
+          background: rgba(124, 58, 237, 0.18) !important;
+          color: #f3e8ff !important;
+        }
+        .srail-btn.hcm-active.active::before {
+          background: #7C3AED !important;
+        }
         .srail-label {
           font-size: 11px;
           font-weight: 600;
@@ -896,7 +920,7 @@ export default function DashboardPage() {
             ] as { key: typeof activeModule; icon: React.ReactNode; label: string }[]).map(({ key, icon, label }) => (
               <button
                 key={key}
-                className={`srail-btn${activeModule === key ? ' active' : ''}`}
+                className={`srail-btn${activeModule === key ? ' active' : ''}${key === 'hcm' ? ' hcm-active' : ''}`}
                 onClick={() => { setActiveModule(key); setSelectedChannel(null); setSelectedDm(null); }}
               >
                 {icon}
@@ -936,7 +960,7 @@ export default function DashboardPage() {
             </button>
 
             {workspaceOpen && (
-              <div className="absolute left-4 right-4 top-12 z-50 mt-1 rounded-lg border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="absolute left-4 right-4 top-12 z-50 mt-1 rounded-lg border border-slate-200 bg-white p-1 shadow-none animate-in fade-in slide-in-from-top-1 duration-150">
                 <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                   Workspaces
                 </div>
@@ -1392,6 +1416,94 @@ export default function DashboardPage() {
             </>
           )}
 
+          {/* G. HCM NAVIGATION SUB-SIDEBAR */}
+          {activeModule === 'hcm' && (
+            <>
+              <div className="px-5 pt-5 pb-3">
+                <h2 className="text-[14px] font-bold text-slate-800 tracking-tight">HCM</h2>
+                <p className="text-[10.5px] text-slate-400 mt-0.5 font-mono">Operations & People</p>
+              </div>
+
+              <div className="flex flex-col gap-5 px-3 pb-6">
+
+                {/* Section: People */}
+                <div className="flex flex-col gap-1">
+                  <div className="px-2 pb-1.5 text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.06em] font-mono">People</div>
+                  {[
+                    { id: 'employee-records', icon: <Users size={14} strokeWidth={2.2} />, label: 'Employee Records' },
+                    { id: 'recruitment', icon: <UserPlus size={14} strokeWidth={2.2} />, label: 'Recruitment' },
+                    { id: 'performance', icon: <BarChart3 size={14} strokeWidth={2.2} />, label: 'Performance' },
+                    { id: 'learning', icon: <BookOpen size={14} strokeWidth={2.2} />, label: 'Learning & Dev' },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => setHcmSubTab(item.id as HcmSubTab)}
+                      className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[12.5px] transition-all border ${
+                        hcmSubTab === item.id
+                          ? 'bg-[#F3E8FF] text-[#6D28D9] font-bold border-[#DDD6FE]'
+                          : 'text-[#64748B] hover:bg-[#FAF5FF] hover:text-[#7C3AED] border-transparent font-medium'
+                      }`}
+                    >
+                      {React.cloneElement(item.icon as React.ReactElement, {
+                        className: hcmSubTab === item.id ? 'text-[#7C3AED]' : 'text-slate-400 group-hover:text-[#7C3AED] transition-colors',
+                      })}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Section: Time & Attendance */}
+                <div className="flex flex-col gap-1">
+                  <div className="px-2 pb-1.5 text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.06em] font-mono">Time & Pay</div>
+                  {[
+                    { id: 'payroll', icon: <DollarSign size={14} strokeWidth={2.2} />, label: 'Payroll' },
+                    { id: 'leave', icon: <CalendarIcon size={14} strokeWidth={2.2} />, label: 'Leave Management' },
+                    { id: 'attendance', icon: <CheckCircle size={14} strokeWidth={2.2} />, label: 'Attendance' },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => setHcmSubTab(item.id as HcmSubTab)}
+                      className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[12.5px] transition-all border ${
+                        hcmSubTab === item.id
+                          ? 'bg-[#F3E8FF] text-[#6D28D9] font-bold border-[#DDD6FE]'
+                          : 'text-[#64748B] hover:bg-[#FAF5FF] hover:text-[#7C3AED] border-transparent font-medium'
+                      }`}
+                    >
+                      {React.cloneElement(item.icon as React.ReactElement, {
+                        className: hcmSubTab === item.id ? 'text-[#7C3AED]' : 'text-slate-400 group-hover:text-[#7C3AED] transition-colors',
+                      })}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Section: Self Service */}
+                <div className="flex flex-col gap-1">
+                  <div className="px-2 pb-1.5 text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.06em] font-mono">Portal</div>
+                  {[
+                    { id: 'self-service', icon: <Monitor size={14} strokeWidth={2.2} />, label: 'Employee Self-Service' },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => setHcmSubTab(item.id as HcmSubTab)}
+                      className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[12.5px] transition-all border ${
+                        hcmSubTab === item.id
+                          ? 'bg-[#F3E8FF] text-[#6D28D9] font-bold border-[#DDD6FE]'
+                          : 'text-[#64748B] hover:bg-[#FAF5FF] hover:text-[#7C3AED] border-transparent font-medium'
+                      }`}
+                    >
+                      {React.cloneElement(item.icon as React.ReactElement, {
+                        className: hcmSubTab === item.id ? 'text-[#7C3AED]' : 'text-slate-400 group-hover:text-[#7C3AED] transition-colors',
+                      })}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+              </div>
+            </>
+          )}
+
           {/* F. FINANCE NAVIGATION SUB-SIDEBAR */}
           {activeModule === 'finance' && (
             <>
@@ -1407,6 +1519,7 @@ export default function DashboardPage() {
                   {[
                     { id: 'overview', icon: <BarChart3 size={14} strokeWidth={2.2} />, label: 'Overview' },
                     { id: 'general-ledger', icon: <BookOpen size={14} strokeWidth={2.2} />, label: 'General Ledger' },
+                    { id: 'chart-of-accounts', icon: <Layers size={14} strokeWidth={2.2} />, label: 'Chart of Accounts' },
                   ].map((item) => (
                     <button
                       key={item.id}
@@ -1615,7 +1728,7 @@ export default function DashboardPage() {
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-48 z-50 rounded-lg border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="absolute right-0 mt-2 w-48 z-50 rounded-lg border border-slate-200 bg-white p-1 shadow-none animate-in fade-in slide-in-from-top-1 duration-150">
                   <div className="px-3 py-2 border-b border-slate-100">
                     <p className="text-xs font-semibold text-slate-800">{userName}</p>
                     <p className="text-[10px] text-slate-400 truncate">{user?.email || 'bismark@bigdataerp.com'}</p>
@@ -2471,7 +2584,7 @@ export default function DashboardPage() {
                                 </button>
                                 
                                 {isDateFilterOpen && (
-                                  <div className="absolute top-full right-0 z-50 mt-2 flex w-48 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white p-1 shadow-[0_12px_40px_rgba(15,23,42,0.12)] animate-in fade-in slide-in-from-top-1">
+                                  <div className="absolute top-full right-0 z-50 mt-2 flex w-48 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white p-1 shadow-none animate-in fade-in slide-in-from-top-1">
                                     {['All Time', 'Today', 'Last 7 Days', 'This Month', 'Last 30 Days'].map((opt) => (
                                       <div 
                                         key={opt}
@@ -2498,7 +2611,7 @@ export default function DashboardPage() {
                                 </button>
                                 
                                 {isStatusFilterOpen && (
-                                  <div className="absolute top-full right-0 z-50 mt-2 flex w-44 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white p-1 shadow-[0_12px_40px_rgba(15,23,42,0.12)] animate-in fade-in slide-in-from-top-1">
+                                  <div className="absolute top-full right-0 z-50 mt-2 flex w-44 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white p-1 shadow-none animate-in fade-in slide-in-from-top-1">
                                     {[
                                       { label: 'All Statuses', color: 'bg-slate-300' },
                                       { label: 'Posted', color: 'bg-emerald-500' },
@@ -2857,17 +2970,212 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   )
+                ) : financeSubTab === 'chart-of-accounts' ? (
+                  <ChartOfAccounts activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
                 ) : financeSubTab === 'payments' ? (
                   <Payments activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
                 ) : financeSubTab === 'expenses' ? (
                   <Expenses activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
                 ) : financeSubTab === 'budgets' ? (
                   <Budgets activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
+                ) : financeSubTab === 'reports' ? (
+                  <Reports activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center text-slate-400">
                     <BarChart3 size={48} strokeWidth={1} className="mb-4 text-slate-300" />
                     <p className="text-sm font-medium">Select a sub-module from the finance menu.</p>
                   </div>
+                )}
+              </section>
+            )}
+
+            {/* -------------------- MAIN PANEL H: HCM MODULE -------------------- */}
+            {activeModule === 'hcm' && (
+              <section className="flex flex-1 flex-col overflow-hidden bg-[#F8FAFC]">
+
+                {selectedEmployeeId ? (
+                  <EmployeeProfile
+                    employeeId={selectedEmployeeId}
+                    onBack={() => setSelectedEmployeeId(null)}
+                    activeColorBg={activeColor.bg}
+                    activeColorText={activeColor.text}
+                  />
+                ) : hcmSubTab === 'payroll' ? (
+                  <PayrollModule activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
+                ) : hcmSubTab === 'leave' ? (
+                  <LeaveModule activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
+                ) : hcmSubTab === 'attendance' ? (
+                  <AttendanceModule activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
+                ) : hcmSubTab === 'recruitment' ? (
+                  <RecruitmentModule activeColorBg={activeColor.bg} activeColorText={activeColor.text} />
+                ) : (
+                <>
+                {/* HCM Page Header */}
+                <div className="flex-shrink-0 bg-white border-b border-slate-200 px-8 py-6">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="text-[10.5px] font-bold text-slate-400 uppercase tracking-widest mb-1">Human Capital Management</div>
+                      <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+                        {hcmSubTab === 'employee-records' && 'Employee Records'}
+                        {hcmSubTab === 'performance' && 'Performance Management'}
+                        {hcmSubTab === 'learning' && 'Learning & Development'}
+                        {hcmSubTab === 'self-service' && 'Employee Self-Service'}
+                      </h1>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {hcmSubTab === 'employee-records' && 'Manage your workforce — personal info, contracts, departments, and job history.'}
+                        {hcmSubTab === 'performance' && 'Set goals, run appraisals, and track employee performance cycles.'}
+                        {hcmSubTab === 'learning' && 'Assign courses, track completions, and manage training programs.'}
+                        {hcmSubTab === 'self-service' && 'Employees can view payslips, apply for leave, and update their profiles.'}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (hcmSubTab === 'employee-records') setIsAddEmployeeOpen(true);
+                      }}
+                      className={`flex items-center gap-1.5 rounded-xl ${activeColor.bg} px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all`}
+                    >
+                      <Plus size={15} strokeWidth={2.5} />
+                      {hcmSubTab === 'employee-records' && 'Add Employee'}
+                      {hcmSubTab === 'performance' && 'New Appraisal'}
+                      {hcmSubTab === 'learning' && 'Add Course'}
+                      {hcmSubTab === 'self-service' && 'My Profile'}
+                    </button>
+                  </div>
+
+                  {/* KPI Cards */}
+                  <div className="mt-6 grid grid-cols-4 gap-5">
+                    {hcmSubTab === 'employee-records' && [
+                      { label: 'Total Employees', value: '48', sub: '+3 this month', icon: <Users size={14} strokeWidth={2.5} />, iconBg: 'bg-blue-50 text-blue-600' },
+                      { label: 'Active Staff', value: '45', sub: '3 on leave', icon: <CheckCircle size={14} strokeWidth={2.5} />, iconBg: 'bg-emerald-50 text-emerald-600' },
+                      { label: 'Departments', value: '7', sub: 'Across all units', icon: <Briefcase size={14} strokeWidth={2.5} />, iconBg: 'bg-violet-50 text-violet-600' },
+                      { label: 'New Hires (May)', value: '3', sub: 'This month', icon: <UserPlus size={14} strokeWidth={2.5} />, iconBg: 'bg-amber-50 text-amber-600' },
+                    ].map((card, i) => (
+                      <div key={i} className="rounded-xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/50 p-5 shadow-sm hover:border-slate-300 transition-all">
+                        <div className="flex items-center justify-between">
+                          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{card.label}</div>
+                          <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${card.iconBg}`}>{card.icon}</div>
+                        </div>
+                        <div className="mt-4 text-2xl font-black tracking-tight text-slate-800">{card.value}</div>
+                        <div className="mt-1 text-[11px] font-medium text-slate-400">{card.sub}</div>
+                      </div>
+                    ))}
+                    {(hcmSubTab === 'performance' || hcmSubTab === 'learning' || hcmSubTab === 'self-service') && [
+                      { label: 'Total Employees', value: '48', sub: 'Across all depts', icon: <Users size={14} strokeWidth={2.5} />, iconBg: 'bg-blue-50 text-blue-600' },
+                      { label: hcmSubTab === 'performance' ? 'Appraisals Due' : hcmSubTab === 'learning' ? 'Active Courses' : 'Portal Users', value: hcmSubTab === 'performance' ? '8' : hcmSubTab === 'learning' ? '12' : '45', sub: hcmSubTab === 'performance' ? 'This cycle' : hcmSubTab === 'learning' ? 'In progress' : 'Active sessions', icon: <CheckCircle size={14} strokeWidth={2.5} />, iconBg: 'bg-emerald-50 text-emerald-600' },
+                      { label: hcmSubTab === 'performance' ? 'Avg Score' : hcmSubTab === 'learning' ? 'Completions' : 'Leave Requests', value: hcmSubTab === 'performance' ? '78%' : hcmSubTab === 'learning' ? '28' : '5', sub: 'This month', icon: <BarChart3 size={14} strokeWidth={2.5} />, iconBg: 'bg-violet-50 text-violet-600' },
+                      { label: hcmSubTab === 'performance' ? 'Completed Reviews' : hcmSubTab === 'learning' ? 'Certificates Issued' : 'Payslips Viewed', value: hcmSubTab === 'performance' ? '22' : hcmSubTab === 'learning' ? '16' : '38', sub: 'This week', icon: <FileText size={14} strokeWidth={2.5} />, iconBg: 'bg-amber-50 text-amber-600' },
+                    ].map((card, i) => (
+                      <div key={i} className="rounded-xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/50 p-5 shadow-sm hover:border-slate-300 transition-all">
+                        <div className="flex items-center justify-between">
+                          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{card.label}</div>
+                          <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${card.iconBg}`}>{card.icon}</div>
+                        </div>
+                        <div className="mt-4 text-2xl font-black tracking-tight text-slate-800">{card.value}</div>
+                        <div className="mt-1 text-[11px] font-medium text-slate-400">{card.sub}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* HCM Main Content */}
+                <div className="flex-1 overflow-y-auto p-6">
+
+                  {/* Employee Records Table */}
+                  {hcmSubTab === 'employee-records' && (
+                    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+                      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+                        <div className="relative">
+                          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                          <input placeholder="Search employees..." className="rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-4 py-2 text-[12px] font-medium outline-none focus:border-blue-400 focus:bg-white transition-all w-64" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <select className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12px] font-medium outline-none cursor-pointer">
+                            <option>All Departments</option>
+                            <option>Engineering</option>
+                            <option>GIS & Data</option>
+                            <option>Finance</option>
+                            <option>HR & Admin</option>
+                          </select>
+                          <button className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-50 transition-all">
+                            <Download size={12} /> Export
+                          </button>
+                        </div>
+                      </div>
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-slate-50/80">
+                          <tr>
+                            {['Employee', 'Department', 'Role', 'Status', 'Join Date', 'Actions'].map(h => (
+                              <th key={h} className="px-6 py-3.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {[
+                            { id: 'BDG-HR-0001', name: 'Bismark Duah', initials: 'BD', color: 'bg-teal-600', dept: 'Engineering', role: 'Software Engineer', status: 'Active', joined: '12 Jan 2024' },
+                            { id: 'BDG-HR-0002', name: 'Sarah Chen', initials: 'SC', color: 'bg-indigo-600', dept: 'Product', role: 'Product Manager', status: 'Active', joined: '03 Mar 2024' },
+                            { id: 'BDG-HR-0003', name: 'David Miller', initials: 'DM', color: 'bg-emerald-600', dept: 'Design', role: 'UI/UX Designer', status: 'On Leave', joined: '07 Jun 2023' },
+                            { id: 'BDG-HR-0004', name: 'Jessica Vance', initials: 'JV', color: 'bg-purple-600', dept: 'Marketing', role: 'Marketing Lead', status: 'Active', joined: '15 Sep 2023' },
+                            { id: 'BDG-HR-0005', name: 'Robert Koffi', initials: 'RK', color: 'bg-orange-500', dept: 'Engineering', role: 'Data Analyst', status: 'Active', joined: '20 Feb 2025' },
+                            { id: 'BDG-HR-0006', name: 'Ama Owusu', initials: 'AO', color: 'bg-rose-500', dept: 'HR & Admin', role: 'HR Officer', status: 'Active', joined: '01 Apr 2024' },
+                            { id: 'BDG-HR-0007', name: 'Kwame Asante', initials: 'KA', color: 'bg-sky-600', dept: 'GIS & Data', role: 'GIS Specialist', status: 'Active', joined: '14 Nov 2023' },
+                          ].map((emp) => (
+                            <tr key={emp.id} className="hover:bg-slate-50/50 transition-colors cursor-pointer" onClick={() => setSelectedEmployeeId(emp.id)}>
+                              <td className="px-6 py-4">
+                                <div className="flex items-center gap-3">
+                                  <div className={`flex h-9 w-9 items-center justify-center rounded-full ${emp.color} text-[11px] font-bold text-white shrink-0`}>{emp.initials}</div>
+                                  <div>
+                                    <div className="text-[13px] font-bold text-slate-800">{emp.name}</div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 text-[12px] font-medium text-slate-600">{emp.dept}</td>
+                              <td className="px-6 py-4 text-[12px] font-medium text-slate-600">{emp.role}</td>
+                              <td className="px-6 py-4">
+                                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold ring-1 ring-inset ${
+                                  emp.status === 'Active' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+                                  : emp.status === 'On Leave' ? 'bg-amber-50 text-amber-700 ring-amber-600/20'
+                                  : 'bg-slate-100 text-slate-600 ring-slate-200'
+                                }`}>{emp.status}</span>
+                              </td>
+                              <td className="px-6 py-4 text-[12px] font-medium text-slate-500">{emp.joined}</td>
+                              <td className="px-6 py-4">
+                                <button onClick={(e) => { e.stopPropagation(); setSelectedEmployeeId(emp.id); }} className="text-[12px] font-bold text-blue-600 hover:text-blue-700 transition-colors">View</button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Generic placeholder for other HCM sub-tabs */}
+                  {(hcmSubTab === 'performance' || hcmSubTab === 'learning' || hcmSubTab === 'self-service') && (
+                    <div className="flex h-full flex-col items-center justify-center py-24 text-slate-400">
+                      <div className={`mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50`}>
+                        <Zap size={32} strokeWidth={1.5} className="text-blue-600" />
+                      </div>
+                      <p className="text-base font-black text-slate-600">
+                        {hcmSubTab === 'performance' && 'Performance Management'}
+                        {hcmSubTab === 'learning' && 'Learning & Development'}
+                        {hcmSubTab === 'self-service' && 'Employee Self-Service'}
+                      </p>
+                      <p className="mt-2 text-sm font-medium text-slate-400 max-w-sm text-center">
+                        {hcmSubTab === 'performance' && 'Set OKRs, run 360-degree appraisals, and track performance trends. Coming soon.'}
+                        {hcmSubTab === 'learning' && 'Assign training courses, track completions, and issue certificates. Coming soon.'}
+                        {hcmSubTab === 'self-service' && 'Employees can view payslips, request leave, and update personal info from their own portal. Coming soon.'}
+                      </p>
+                    </div>
+                  )}
+
+                </div>
+
+                {/* Add Employee Drawer */}
+                <AddEmployeeDrawer
+                  isOpen={isAddEmployeeOpen}
+                  onClose={() => setIsAddEmployeeOpen(false)}
+                  activeColorBg={activeColor.bg}
+                />
+                </>
                 )}
               </section>
             )}
@@ -3302,7 +3610,7 @@ export default function DashboardPage() {
                   </div>
                   
                   {isDatePickerOpen && (
-                    <div className="absolute top-full left-0 z-50 mt-2 p-4 rounded-[18px] border border-slate-200 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.12)] animate-in fade-in slide-in-from-top-1 w-[280px]">
+                    <div className="absolute top-full left-0 z-50 mt-2 p-4 rounded-[18px] border border-slate-200 bg-white shadow-none animate-in fade-in slide-in-from-top-1 w-[280px]">
                       <div className="flex items-center justify-between mb-4">
                         <button type="button" className="p-1.5 hover:bg-slate-100 rounded-md text-slate-500 transition-colors"><ChevronLeft size={16} /></button>
                         <span className="text-[13px] font-bold text-slate-800">May 2026</span>
@@ -3367,7 +3675,7 @@ export default function DashboardPage() {
                     </div>
                     
                     {isAccountDropdownOpen && (
-                      <div className="absolute top-full left-0 right-0 z-50 mt-1.5 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] animate-in fade-in slide-in-from-top-1 p-1">
+                      <div className="absolute top-full left-0 right-0 z-50 mt-1.5 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-none animate-in fade-in slide-in-from-top-1 p-1">
                         {accountOptions.map((acc) => (
                           <div 
                             key={acc.id}
@@ -3500,7 +3808,6 @@ export default function DashboardPage() {
                     value={newInvoiceDate}
                     onChange={setNewInvoiceDate}
                     type="date"
-                    activeColorText={activeColor.text}
                     required
                   />
                   <FormInput
@@ -3508,7 +3815,6 @@ export default function DashboardPage() {
                     value={newInvoiceDueDate}
                     onChange={setNewInvoiceDueDate}
                     type="date"
-                    activeColorText={activeColor.text}
                     required
                   />
                 </div>

@@ -47,6 +47,36 @@
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   --shadow-glow: 0 0 20px 0 hsla(263, 70%, 50%, 0.15);
+
+  /* Form Field Design Tokens */
+  --field-bg: #FFFFFF;
+  --field-border: #CBD5E1;
+  --field-border-hover: #94A3B8;
+  --field-border-focus: #2563EB;
+  --field-ring-focus: rgba(37, 99, 235, 0.10);
+  --field-text: #0F172A;
+  --field-placeholder: #94A3B8;
+  --field-label: #64748B;
+  --field-radius: 12px;
+  --field-height: 48px;
+
+  /* HCM Design Tokens */
+  --hcm-primary: #7C3AED;
+  --hcm-primary-dark: #6D28D9;
+  --hcm-primary-soft: #F3E8FF;
+  --hcm-primary-border: #DDD6FE;
+  --hcm-accent: #A855F7;
+
+  --hcm-success: #16A34A;
+  --hcm-warning: #F59E0B;
+  --hcm-danger: #DC2626;
+  --hcm-info: #2563EB;
+
+  --hcm-bg: #F8FAFC;
+  --hcm-card: #FFFFFF;
+  --hcm-border: #E2E8F0;
+  --hcm-text: #0F172A;
+  --hcm-muted: #64748B;
 }
 
 @media (prefers-color-scheme: light) {

@@ -20,6 +20,9 @@ interface ComboSelectProps {
   searchable?: boolean;
   allowCustom?: boolean;
   emptyMessage?: string;
+  disabled?: boolean;
+  error?: boolean;
+  helperText?: string;
 }
 
 /**
@@ -36,6 +39,9 @@ export function ComboSelect({
   searchable = true,
   allowCustom = false,
   emptyMessage = 'No results found',
+  disabled = false,
+  error = false,
+  helperText,
 }: ComboSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -95,45 +101,59 @@ export function ComboSelect({
   };
 
   return (
-    <div className="flex flex-col gap-1.5" ref={containerRef}>
-      <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
-        {label}{required && <span className="ml-0.5 text-rose-500">*</span>}
+    <div className="flex flex-col gap-2" ref={containerRef}>
+      <label className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[#64748B] select-none">
+        {label}{required && <span className="ml-0.5 text-[#DC2626] font-bold">*</span>}
       </label>
 
       {/* Trigger */}
       <button
         type="button"
+        disabled={disabled}
         onClick={() => {
           setIsOpen(v => !v);
           setTimeout(() => inputRef.current?.focus(), 50);
         }}
-        className={`relative flex w-full items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-left text-[13px] font-medium outline-none transition-all hover:border-slate-400 ${
+        className={[
+          'relative flex w-full h-[48px] items-center justify-between px-4 rounded-[12px] border text-left text-[13px] font-medium outline-none transition-all',
           isOpen
-            ? 'border-[#007fff] ring-[3px] ring-[#007fff]/10'
-            : 'border-slate-300'
-        } ${value ? 'text-slate-800' : 'text-slate-400'}`}
+            ? 'border-[#2563EB] ring-[4px] ring-[rgba(37, 99, 235, 0.10)]'
+            : error
+            ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[4px] focus:ring-[rgba(220,38,38,0.08)]'
+            : 'border-[#CBD5E1] hover:border-[#94A3B8]',
+          disabled
+            ? 'bg-[#F8FAFC] text-[#94A3B8] border-[#E2E8F0] cursor-not-allowed'
+            : 'bg-[#FFFFFF]',
+          value && !disabled ? 'text-[#0F172A]' : 'text-[#94A3B8]',
+        ].join(' ')}
       >
         <span className="flex items-center gap-2 truncate">
           {selectedOption?.icon}
           {displayLabel || placeholder}
         </span>
-        <div className="flex items-center gap-1">
-          {value && (
+        <div className="flex items-center gap-1.5">
+          {value && !disabled && (
             <span
               onClick={(e) => { e.stopPropagation(); onChange(''); }}
-              className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+              className="flex h-4.5 w-4.5 items-center justify-center rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
             >
-              <X size={11} strokeWidth={3} />
+              <X size={12} strokeWidth={3} />
             </span>
           )}
-          <ChevronDown size={14} className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown size={14} className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-[#2563EB]' : ''}`} />
         </div>
       </button>
+
+      {helperText && (
+        <span className={`text-[11px] font-medium mt-1 ${error ? 'text-[#DC2626]' : 'text-[#94A3B8]'}`}>
+          {helperText}
+        </span>
+      )}
 
       {/* Dropdown */}
       {isOpen && (
         <div className="relative z-50">
-          <div className="absolute left-0 right-0 top-1 max-h-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
+          <div className="absolute left-0 right-0 top-1 max-h-64 overflow-hidden rounded-xl border border-slate-200 bg-white">
             {/* Search input */}
             {searchable && (
               <div className="border-b border-slate-100 p-2">

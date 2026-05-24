@@ -7,7 +7,6 @@ import {
   TrendingUp, User, Briefcase, Tag, FileClock, CreditCard
 } from 'lucide-react';
 import { FormInput } from '@/components/shared/FormInput';
-import { FormTextarea } from '@/components/shared/FormTextarea';
 import { ComboSelect } from '@/components/shared/ComboSelect';
 import type { ComboOption } from '@/components/shared/ComboSelect';
 
@@ -35,6 +34,13 @@ interface Expense {
   note?: string;
   linkedBudgetId?: string;
   linkedBudgetName?: string;
+  expenseAccount?: string;
+  amountIsTaxInclusive?: boolean;
+  paidThrough?: string;
+  tax?: string;
+  vendor?: string;
+  reference?: string;
+  customerName?: string;
   activityLog: { time: string; user: string; action: string }[];
 }
 
@@ -65,6 +71,52 @@ const DEPARTMENTS = [
   'ForestTraceAI',
   'Finance',
   'HR'
+];
+
+const EXPENSE_ACCOUNTS = [
+  'Advertising & Marketing',
+  'Auto & Transport',
+  'Bank Fees & Charges',
+  'Consulting & Accounting',
+  'Cloud Services',
+  'Depreciation',
+  'Insurance',
+  'IT & Internet',
+  'Meals & Entertainment',
+  'Office Supplies',
+  'Postage & Courier',
+  'Printing & Stationery',
+  'Professional Fees',
+  'Rent',
+  'Repairs & Maintenance',
+  'Salaries & Wages',
+  'Software Subscription',
+  'Staff Welfare',
+  'Telephone',
+  'Training',
+  'Travel & Accommodation',
+  'Utilities',
+  'Other'
+];
+
+const TAX_OPTIONS = [
+  'No Tax',
+  'VAT (15%)',
+  'NHIL (2.5%)',
+  'GETFund (2.5%)',
+  'COVID Levy (1%)',
+  'CST (5%)',
+  'Withholding Tax (5%)',
+  'Withholding Tax (10%)'
+];
+
+const PAID_THROUGH_ACCOUNTS = [
+  'Petty Cash',
+  'Main Bank Account',
+  'Mobile Money',
+  'Company Card',
+  'Undeposited Funds',
+  'Employee Reimbursement'
 ];
 
 const initialExpenses: Expense[] = [
@@ -146,7 +198,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'field-allowances-sig.pdf',
     note: 'Per diem allowances and vehicle fueling for site visits.',
     linkedBudgetId: 'BGT-002',
-    linkedBudsetName: 'ForestTraceAI Field Budget',
+    linkedBudgetName: 'ForestTraceAI Field Budget',
     activityLog: [
       { time: '17 May 2026, 08:30 AM', user: 'GIS Team', action: 'Expense submitted' },
       { time: '17 May 2026, 03:00 PM', user: 'Project Manager', action: 'Expense approved' }
@@ -167,7 +219,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'uber-receipt-4482.png',
     note: 'Uber ride to Ghana Shippers Authority office.',
     linkedBudgetId: 'BGT-003',
-    linkedBudsetName: 'Marketing Campaign Budget',
+    linkedBudgetName: 'Marketing Campaign Budget',
     activityLog: [
       { time: '20 May 2026, 04:15 PM', user: 'Eva', action: 'Expense submitted' }
     ]
@@ -187,7 +239,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'consultancy-receipt.pdf',
     note: 'External expert strategy consulting fees.',
     linkedBudgetId: 'BGT-003',
-    linkedBudsetName: 'Marketing Campaign Budget',
+    linkedBudgetName: 'Marketing Campaign Budget',
     activityLog: [
       { time: '14 May 2026, 09:30 AM', user: 'Eva', action: 'Expense submitted' },
       { time: '14 May 2026, 01:00 PM', user: 'Finance Lead', action: 'Expense approved' }
@@ -208,7 +260,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'aws-billing-may2026.pdf',
     note: 'Monthly recurring charges for application servers.',
     linkedBudgetId: 'BGT-001',
-    linkedBudsetName: 'AWS Operations Budget',
+    linkedBudgetName: 'AWS Operations Budget',
     activityLog: [
       { time: '21 May 2026, 09:00 AM', user: 'Ransford', action: 'Expense submitted' },
       { time: '21 May 2026, 11:30 AM', user: 'Finance Lead', action: 'Expense approved' }
@@ -229,7 +281,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'telecom-invoice-utilities.pdf',
     note: 'Fibre broadband subscription payment for HQ.',
     linkedBudgetId: 'BGT-001',
-    linkedBudsetName: 'AWS Operations Budget',
+    linkedBudgetName: 'AWS Operations Budget',
     activityLog: [
       { time: '18 May 2026, 10:00 AM', user: 'Admin', action: 'Expense submitted' },
       { time: '18 May 2026, 01:00 PM', user: 'Finance Lead', action: 'Expense approved' },
@@ -251,7 +303,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'db-cluster-receipt.pdf',
     note: 'Cloud database cluster subscription billing.',
     linkedBudgetId: 'BGT-001',
-    linkedBudsetName: 'AWS Operations Budget',
+    linkedBudgetName: 'AWS Operations Budget',
     activityLog: [
       { time: '15 May 2026, 10:00 AM', user: 'Ransford', action: 'Expense submitted' },
       { time: '15 May 2026, 03:00 PM', user: 'Finance Lead', action: 'Expense approved' }
@@ -272,7 +324,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'fuel-coupon-billing.pdf',
     note: 'Fuel supply coupons for project site trucks.',
     linkedBudgetId: 'BGT-002',
-    linkedBudsetName: 'ForestTraceAI Field Budget',
+    linkedBudgetName: 'ForestTraceAI Field Budget',
     activityLog: [
       { time: '12 May 2026, 09:00 AM', user: 'GIS Team', action: 'Expense submitted' },
       { time: '12 May 2026, 02:00 PM', user: 'Project Manager', action: 'Expense approved' }
@@ -293,7 +345,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'satellite-mapping-invoice.pdf',
     note: 'Payment to satellite provider for high-resolution images.',
     linkedBudgetId: 'BGT-002',
-    linkedBudsetName: 'ForestTraceAI Field Budget',
+    linkedBudgetName: 'ForestTraceAI Field Budget',
     activityLog: [
       { time: '08 May 2026, 11:00 AM', user: 'GIS Team', action: 'Expense submitted' },
       { time: '08 May 2026, 04:00 PM', user: 'Project Manager', action: 'Expense approved' }
@@ -314,7 +366,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'recruiter-invoice.pdf',
     note: 'Retainer fee for senior engineering talent acquisition.',
     linkedBudgetId: 'BGT-004',
-    linkedBudsetName: 'HR Recruiting Budget',
+    linkedBudgetName: 'HR Recruiting Budget',
     activityLog: [
       { time: '18 May 2026, 09:00 AM', user: 'HR Team', action: 'Expense submitted' },
       { time: '18 May 2026, 11:00 AM', user: 'Finance Lead', action: 'Expense approved' }
@@ -335,7 +387,7 @@ const initialExpenses: Expense[] = [
     receiptName: 'saas-payroll-setup.pdf',
     note: 'Yearly subscription for remote contractor payroll software.',
     linkedBudgetId: 'BGT-004',
-    linkedBudsetName: 'HR Recruiting Budget',
+    linkedBudgetName: 'HR Recruiting Budget',
     activityLog: [
       { time: '11 May 2026, 10:00 AM', user: 'HR Team', action: 'Expense submitted' },
       { time: '11 May 2026, 01:30 PM', user: 'Finance Lead', action: 'Expense approved' }
@@ -374,6 +426,15 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
   const [formNote, setFormNote] = useState('');
   const [attachedFileName, setAttachedFileName] = useState<string>('');
 
+  // New modal fields
+  const [formExpenseAccount, setFormExpenseAccount] = useState('');
+  const [formAmountTaxInclusive, setFormAmountTaxInclusive] = useState(true);
+  const [formPaidThrough, setFormPaidThrough] = useState('');
+  const [formTax, setFormTax] = useState('No Tax');
+  const [formVendor, setFormVendor] = useState('');
+  const [formReference, setFormReference] = useState('');
+  const [formCustomerName, setFormCustomerName] = useState('');
+
   // Load from localStorage on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -411,11 +472,11 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
         }
       } else {
         // Fallback active budgets
-        const activeBudgets = [
-          { id: 'BGT-001', name: 'AWS Operations Budget' },
-          { id: 'BGT-002', name: 'ForestTraceAI Field Budget' },
-          { id: 'BGT-003', name: 'Marketing Campaign Budget' },
-          { id: 'BGT-004', name: 'HR Recruiting Budget' },
+        const activeBudgets: MiniBudget[] = [
+          { id: 'BGT-001', name: 'AWS Operations Budget', status: 'Active' },
+          { id: 'BGT-002', name: 'ForestTraceAI Field Budget', status: 'Active' },
+          { id: 'BGT-003', name: 'Marketing Campaign Budget', status: 'Active' },
+          { id: 'BGT-004', name: 'HR Recruiting Budget', status: 'Active' },
         ];
         setAvailableBudgets(activeBudgets);
       }
@@ -428,13 +489,14 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
   const selectedExpense = expenses.find(e => e.id === selectedExpenseId);
 
   // Categories & Departments options for ComboSelect
-  const categoryOptions: ComboOption[] = CATEGORIES.map(c => ({ value: c, label: c }));
-  const deptOptions: ComboOption[] = DEPARTMENTS.map(d => ({ value: d, label: d }));
+  const expenseAccountOptions: ComboOption[] = EXPENSE_ACCOUNTS.map(a => ({ value: a, label: a }));
+  const paidThroughOptions: ComboOption[] = PAID_THROUGH_ACCOUNTS.map(a => ({ value: a, label: a }));
+  const taxOptions: ComboOption[] = TAX_OPTIONS.map(t => ({ value: t, label: t }));
 
   // Form submit handler
   const handleSaveExpense = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formDesc || !formCategory || !formAmount || !formDeptProject) return;
+    if (!formExpenseAccount || !formAmount) return;
 
     const nextId = `EXP-00${expenses.length + 1}`;
     const selectedBudget = availableBudgets.find(b => b.id === formLinkedBudgetId);
@@ -442,10 +504,10 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
     const newRecord: Expense = {
       id: nextId,
       date: formDate,
-      description: formDesc,
-      category: formCategory,
+      description: formDesc || formExpenseAccount,
+      category: formCategory || formExpenseAccount,
       submittedBy: 'Current User',
-      departmentProject: formDeptProject,
+      departmentProject: formDeptProject || '',
       amount: parseFloat(formAmount) || 0,
       currency: 'GHS',
       status: 'Pending',
@@ -454,7 +516,14 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
       receiptName: attachedFileName || undefined,
       note: formNote || undefined,
       linkedBudgetId: formLinkedBudgetId || undefined,
-      linkedBudsetName: selectedBudget ? selectedBudget.name : undefined,
+      linkedBudgetName: selectedBudget ? selectedBudget.name : undefined,
+      expenseAccount: formExpenseAccount || undefined,
+      amountIsTaxInclusive: formAmountTaxInclusive,
+      paidThrough: formPaidThrough || undefined,
+      tax: formTax !== 'No Tax' ? formTax : undefined,
+      vendor: formVendor || undefined,
+      reference: formReference || undefined,
+      customerName: formCustomerName || undefined,
       activityLog: [
         { time: '21 May 2026, 03:30 PM', user: 'Current User', action: 'Expense submitted' }
       ]
@@ -474,6 +543,13 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
     setFormNote('');
     setAttachedFileName('');
     setFormLinkedBudgetId('');
+    setFormExpenseAccount('');
+    setFormAmountTaxInclusive(true);
+    setFormPaidThrough('');
+    setFormTax('No Tax');
+    setFormVendor('');
+    setFormReference('');
+    setFormCustomerName('');
   };
 
   // Row actions execution
@@ -554,13 +630,14 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
     <div className="flex h-full flex-col overflow-hidden bg-[#F8FAFC]">
       {/* Detail View Layout */}
       {selectedExpense ? (
-        <div className="flex h-full flex-col overflow-hidden bg-white">
+    <div className="fixed inset-0 flex justify-end bg-black/30 z-50 opacity-100 transition-opacity duration-300 ease-out" onClick={() => setSelectedExpenseId(null)}>
+        <div className="flex h-full flex-col overflow-hidden bg-white w-[600px] shadow-xl transform transition-transform duration-300 translate-x-0" onClick={e => e.stopPropagation()}>
           {/* Detail Header */}
           <div className="flex-shrink-0 border-b border-slate-200 px-8 py-5 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setSelectedExpenseId(null)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-all shadow-sm"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-all"
               >
                 <ArrowLeft size={16} />
               </button>
@@ -576,7 +653,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
             </div>
             <div className="flex items-center gap-2.5">
               {selectedExpense.receiptName && (
-                <button className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm">
+                <button className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-50 transition-all">
                   <Download size={13} strokeWidth={2.5} /> Download Receipt
                 </button>
               )}
@@ -584,13 +661,13 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                 <>
                   <button
                     onClick={() => executeReject(selectedExpense.id)}
-                    className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-[12px] font-bold text-rose-600 hover:bg-rose-100 transition-all shadow-sm"
+                    className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-[12px] font-bold text-rose-600 hover:bg-rose-100 transition-all"
                   >
                     <XCircle size={13} strokeWidth={2.5} /> Reject
                   </button>
                   <button
                     onClick={() => executeApprove(selectedExpense.id)}
-                    className={`flex items-center gap-2 rounded-xl ${activeColorBg} px-4 py-2 text-[12px] font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all`}
+                    className={`flex items-center gap-2 rounded-xl ${activeColorBg} px-4 py-2 text-[12px] font-bold text-white hover:brightness-105 active:scale-[0.98] transition-all`}
                   >
                     <CheckCircle size={13} strokeWidth={2.5} /> Approve
                   </button>
@@ -599,7 +676,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
               {selectedExpense.status === 'Approved' && (
                 <button
                   onClick={() => executeMarkAsPaid(selectedExpense.id)}
-                  className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-[12px] font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.98] transition-all"
+                  className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-[12px] font-bold text-white hover:bg-emerald-700 active:scale-[0.98] transition-all"
                 >
                   <CheckCircle size={13} strokeWidth={2.5} /> Mark as Paid
                 </button>
@@ -635,7 +712,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
               {/* Left Column: Core Data */}
               <div className="col-span-2 flex flex-col gap-6">
                 {detailTab === 'details' && (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col gap-6">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-col gap-6">
                     <div>
                       <h3 className="text-sm font-bold text-slate-800">Basic Information</h3>
                       <p className="text-[11px] text-slate-400">Essential records of this transaction</p>
@@ -708,7 +785,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                 )}
 
                 {detailTab === 'receipt' && (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col gap-6">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-col gap-6">
                     <div>
                       <h3 className="text-sm font-bold text-slate-800">Receipt / Attachment</h3>
                       <p className="text-[11px] text-slate-400">Attached proof of payment document</p>
@@ -741,7 +818,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                 )}
 
                 {detailTab === 'timeline' && (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col gap-6">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-col gap-6">
                     <div>
                       <h3 className="text-sm font-bold text-slate-800">Approval & Activity Audit</h3>
                       <p className="text-[11px] text-slate-400">Traceable historical logs of this record</p>
@@ -762,7 +839,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
 
               {/* Right Column: Amount card */}
               <div className="flex flex-col gap-6">
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col gap-4 text-center">
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-col gap-4 text-center">
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Amount Spent</div>
                   <div className="text-3xl font-black text-slate-800 tracking-tight">
                     {selectedExpense.currency} {selectedExpense.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -787,7 +864,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col gap-3">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col gap-3">
                   <h4 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Quick Note</h4>
                   <p className="text-[11px] font-medium text-slate-500 leading-relaxed">
                     Expenses approved by Finance Lead are immediately accounted for and added to the corresponding General Ledger accounts.
@@ -797,7 +874,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
             </div>
           </div>
         </div>
-      ) : (
+      </div>) : (
         <div className="flex h-full flex-col overflow-hidden">
           {/* ── HEADER ── */}
           <div className="flex-shrink-0 border-b border-slate-200 bg-white px-8 py-6">
@@ -809,18 +886,18 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                 </p>
               </div>
               <div className="flex items-center gap-2.5">
-                <button className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm">
+                <button className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all">
                   <Download size={13} strokeWidth={2.5} /> Export
                 </button>
                 <button
                   onClick={() => setIsNewModalOpen(true)}
-                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
+                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all"
                 >
                   <Upload size={13} strokeWidth={2.5} /> Upload Receipt
                 </button>
                 <button
                   onClick={() => setIsNewModalOpen(true)}
-                  className={`flex items-center gap-2 rounded-xl ${activeColorBg} px-4 py-2.5 text-[13px] font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all`}
+                  className={`flex items-center gap-2 rounded-xl ${activeColorBg} px-4 py-2.5 text-[13px] font-bold text-white hover:brightness-105 active:scale-[0.98] transition-all`}
                 >
                   <Plus size={14} strokeWidth={2.5} /> New Expense
                 </button>
@@ -913,7 +990,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
 
           {/* ── BODY: TABLE & FILTERS ── */}
           <div className="flex-1 overflow-y-auto p-8">
-            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
               
               {/* Filter bar */}
               <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
@@ -1041,7 +1118,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
 
                             {/* Dropdown Action Menu */}
                             {activeRowMenuId === exp.id && (
-                              <div className="absolute right-6 top-10 z-30 w-44 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl shadow-slate-200/80 text-left">
+                              <div className="absolute right-6 top-10 z-30 w-44 rounded-xl border border-slate-200 bg-white py-1.5 text-left">
                                 <button
                                   onClick={() => { setSelectedExpenseId(exp.id); setActiveRowMenuId(null); }}
                                   className="flex w-full items-center px-4 py-2 text-[12px] font-semibold text-slate-700 hover:bg-slate-50"
@@ -1104,7 +1181,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                             <p className="mt-1 text-[11px] text-slate-400">Start by recording your first company expense.</p>
                             <button
                               onClick={() => setIsNewModalOpen(true)}
-                              className={`mt-4 rounded-xl ${activeColorBg} px-4 py-2 text-[12px] font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all`}
+                              className={`mt-4 rounded-xl ${activeColorBg} px-4 py-2 text-[12px] font-bold text-white hover:brightness-105 active:scale-[0.98] transition-all`}
                             >
                               Record Expense
                             </button>
@@ -1132,7 +1209,6 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
         </div>
       )}
 
-      {/* ── NEW EXPENSE FORM MODAL ── */}
       {isNewModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 backdrop-blur-[8px] p-4">
           <div className="w-full max-w-xl rounded-[24px] border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-in zoom-in-95">
@@ -1144,7 +1220,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                 </div>
                 <div>
                   <h2 className="text-[17px] font-black tracking-tight text-slate-900">New Expense</h2>
-                  <p className="mt-0.5 text-[12px] font-medium text-slate-500">Record a company expense and attach supporting documents</p>
+                  <p className="mt-0.5 text-[12px] font-medium text-slate-500">Record an expense with tax details and vendor information</p>
                 </div>
               </div>
               <button
@@ -1157,104 +1233,154 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
 
             {/* Form Fields */}
             <form onSubmit={handleSaveExpense} className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4">
-                <FormInput
-                  label="Expense Date"
-                  value={formDate}
-                  onChange={setFormDate}
-                  type="date"
-                  activeColorText={activeColorText}
-                  required
-                />
-
-                <FormInput
-                  label="Amount"
-                  value={formAmount}
-                  onChange={setFormAmount}
-                  placeholder="0.00"
-                  prefix="GHS"
-                  required
-                />
-              </div>
-
+              {/* Date */}
               <FormInput
-                label="Description"
-                value={formDesc}
-                onChange={setFormDesc}
-                placeholder="Enter expense description"
+                label="Date"
+                value={formDate}
+                onChange={setFormDate}
+                type="date"
                 required
               />
 
-              <div className="grid grid-cols-2 gap-4">
+              {/* Expense Account + Itemize */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                    Expense Account<span className="ml-0.5 text-rose-500">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {}}
+                    className="text-[11px] font-bold text-blue-600 hover:text-blue-700 transition-colors flex items-center gap-1"
+                  >
+                    <Plus size={12} strokeWidth={2.5} /> Itemize
+                  </button>
+                </div>
                 <ComboSelect
-                  label="Category"
-                  value={formCategory}
-                  onChange={setFormCategory}
-                  options={categoryOptions}
-                  placeholder="Select category"
-                  required
-                />
-
-                <ComboSelect
-                  label="Department / Project"
-                  value={formDeptProject}
-                  onChange={setFormDeptProject}
-                  options={[...deptOptions, { value: 'All', label: 'All' }]}
-                  placeholder="Select department or project"
+                  label="Expense Account"
+                  value={formExpenseAccount}
+                  onChange={setFormExpenseAccount}
+                  options={expenseAccountOptions}
+                  placeholder="Select an expense account"
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Paid By</label>
-                  <div className="flex items-center gap-4 py-2">
-                    {['Staff', 'Company', 'Vendor'].map(role => (
-                      <label key={role} className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="paidBy"
-                          value={role}
-                          checked={formPaidBy === role}
-                          onChange={() => setFormPaidBy(role as 'Staff' | 'Company' | 'Vendor')}
-                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300"
-                        />
-                        {role}
-                      </label>
-                    ))}
-                  </div>
-                </div>
+              {/* Amount */}
+              <FormInput
+                label="Amount"
+                value={formAmount}
+                onChange={setFormAmount}
+                placeholder="0.00"
+                prefix="GHS"
+                required
+              />
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Payment Method</label>
-                  <div className="relative">
-                    <select
-                      value={formPaymentMethod}
-                      onChange={(e) => setFormPaymentMethod(e.target.value as 'Cash' | 'Bank Transfer' | 'Mobile Money' | 'Card')}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] font-semibold text-slate-800 outline-none transition-all cursor-pointer hover:border-slate-400 focus:border-[#007fff]"
-                    >
-                      <option value="Cash">Cash</option>
-                      <option value="Bank Transfer">Bank Transfer</option>
-                      <option value="Mobile Money">Mobile Money</option>
-                      <option value="Card">Card</option>
-                    </select>
-                  </div>
+              {/* Amount Is — Tax Toggle */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Amount Is</label>
+                <div className="flex items-center gap-0 rounded-xl border border-slate-300 overflow-hidden w-fit">
+                  <button
+                    type="button"
+                    onClick={() => setFormAmountTaxInclusive(true)}
+                    className={`px-4 py-2 text-[12px] font-bold transition-all ${
+                      formAmountTaxInclusive
+                        ? `${activeColorBg} text-white`
+                        : 'bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    Tax Inclusive
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormAmountTaxInclusive(false)}
+                    className={`px-4 py-2 text-[12px] font-bold transition-all border-l border-slate-300 ${
+                      !formAmountTaxInclusive
+                        ? `${activeColorBg} text-white`
+                        : 'bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    Tax Exclusive
+                  </button>
                 </div>
               </div>
 
+              {/* Paid Through & Tax */}
+              <div className="grid grid-cols-2 gap-4">
+                <ComboSelect
+                  label="Paid Through"
+                  value={formPaidThrough}
+                  onChange={setFormPaidThrough}
+                  options={paidThroughOptions}
+                  placeholder="Select account"
+                />
+
+                <ComboSelect
+                  label="Tax"
+                  value={formTax}
+                  onChange={setFormTax}
+                  options={taxOptions}
+                  placeholder="Select tax"
+                />
+              </div>
+
+              {/* Vendor & Reference# */}
+              <div className="grid grid-cols-2 gap-4">
+                <FormInput
+                  label="Vendor"
+                  value={formVendor}
+                  onChange={setFormVendor}
+                  placeholder="Enter vendor name"
+                />
+
+                <FormInput
+                  label="Reference#"
+                  value={formReference}
+                  onChange={setFormReference}
+                  placeholder="e.g. INV-0042"
+                />
+              </div>
+
+              {/* Notes */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Notes</label>
+                  <span className={`text-[10px] font-semibold ${formNote.length > 500 ? 'text-rose-500' : 'text-slate-400'}`}>
+                    {formNote.length}/500
+                  </span>
+                </div>
+                <textarea
+                  value={formNote}
+                  onChange={(e) => setFormNote(e.target.value.slice(0, 500))}
+                  placeholder="Add notes for this expense"
+                  rows={2}
+                  className="w-full resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] font-medium text-slate-800 outline-none transition-all placeholder:text-slate-400 hover:border-slate-400 focus:border-[#007fff] focus:ring-[3px] focus:ring-[#007fff]/10"
+                />
+              </div>
+
+              {/* Customer Name */}
+              <FormInput
+                label="Customer Name"
+                value={formCustomerName}
+                onChange={setFormCustomerName}
+                placeholder="Enter customer name"
+              />
+
+              {/* Link to Budget */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Link to Budget</label>
                 <div className="relative">
                   <select
                     value={formLinkedBudgetId}
                     onChange={(e) => setFormLinkedBudgetId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] font-semibold text-slate-800 outline-none transition-all cursor-pointer hover:border-slate-400 focus:border-[#007fff]"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] font-semibold text-slate-800 outline-none transition-all cursor-pointer hover:border-slate-400 focus:border-[#007fff] appearance-none"
                   >
                     <option value="">-- No Linked Budget --</option>
                     {availableBudgets.map(b => (
                       <option key={b.id} value={b.id}>{b.name}</option>
                     ))}
                   </select>
+                  <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 </div>
               </div>
 
@@ -1266,7 +1392,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                     <button
                       type="button"
                       onClick={() => setAttachedFileName('receipt_' + Math.floor(Math.random() * 90000 + 10000) + '.png')}
-                      className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 py-5 text-[12px] font-semibold text-slate-500 hover:border-[#007fff] hover:bg-blue-50/40 hover:text-[#007fff] transition-all"
+                      className="flex-1 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 py-4 text-[12px] font-semibold text-slate-500 hover:border-[#007fff] hover:bg-blue-50/40 hover:text-[#007fff] transition-all"
                     >
                       <Upload size={14} strokeWidth={2.5} /> Click to upload or drag receipt file
                     </button>
@@ -1289,14 +1415,6 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                 </div>
               </div>
 
-              <FormTextarea
-                label="Note"
-                value={formNote}
-                onChange={setFormNote}
-                placeholder="Optional description/notes for review"
-                rows={2}
-              />
-
               {/* Action Buttons */}
               <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4 mt-2">
                 <button
@@ -1308,7 +1426,7 @@ export function Expenses({ activeColorBg, activeColorText }: ExpensesProps) {
                 </button>
                 <button
                   type="submit"
-                  className={`rounded-xl ${activeColorBg} px-6 py-2.5 text-[12px] font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all`}
+                  className={`rounded-xl ${activeColorBg} px-6 py-2.5 text-[12px] font-bold text-white hover:brightness-105 active:scale-[0.98] transition-all`}
                 >
                   Save Expense
                 </button>

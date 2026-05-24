@@ -18,6 +18,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ["var(--font-manrope)", "sans-serif"],
+        mono: ["var(--font-manrope)", "monospace"],
       },
       colors: {
         border: "hsl(var(--border))",

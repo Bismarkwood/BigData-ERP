@@ -4,13 +4,9 @@ import React, { useState, useEffect } from 'react';
 import {
   Plus, Search, ChevronDown, MoreHorizontal, Calendar as CalendarIcon,
   CheckCircle, XCircle, X, Download, Upload, FileText, ArrowLeft,
-  TrendingUp, User, Briefcase, Tag, FileClock, Percent, AlertCircle, Trash2,
+  TrendingUp, User, Briefcase, Tag, FileClock, Percent, AlertCircle,
   DollarSign
 } from 'lucide-react';
-import { FormInput } from '@/components/shared/FormInput';
-import { FormTextarea } from '@/components/shared/FormTextarea';
-import { ComboSelect } from '@/components/shared/ComboSelect';
-import type { ComboOption } from '@/components/shared/ComboSelect';
 
 interface BudgetsProps {
   activeColorBg: string;
@@ -77,24 +73,6 @@ interface Expense {
   activityLog: { time: string; user: string; action: string }[];
 }
 
-const BUDGET_CATEGORIES = [
-  'Marketing',
-  'Transport',
-  'Software Tools',
-  'Events',
-  'Cloud Infrastructure',
-  'Backup & Recovery',
-  'Software Licensing',
-  'Field Allowances',
-  'Transport & Fuel',
-  'Equipment Rental',
-  'HR Services',
-  'Recruiting Fees',
-  'Office Supplies',
-  'Consulting',
-  'Other'
-];
-
 const DEPARTMENTS_PROJECTS = [
   'IT Operations',
   'GIS Team',
@@ -103,15 +81,6 @@ const DEPARTMENTS_PROJECTS = [
   'Operations',
   'Finance',
   'ForestTraceAI'
-];
-
-const OWNERS = [
-  'IT Lead',
-  'GIS Lead',
-  'Marketing Lead',
-  'HR Lead',
-  'Finance Manager',
-  'Admin'
 ];
 
 const initialBudgets: Budget[] = [
@@ -605,29 +574,26 @@ export function Budgets({ activeColorBg, activeColorText }: BudgetsProps) {
   const [selectedBudgetId, setSelectedBudgetId] = useState<string | null>(null);
   const [activeRowMenuId, setActiveRowMenuId] = useState<string | null>(null);
 
-  // Wizard state
-  const [wizardStep, setWizardStep] = useState<number>(1);
-
   // New Budget Form State
   const [formName, setFormName] = useState('');
-  const [formType, setFormType] = useState<BudgetType>('Department');
-  const [formOwner, setFormOwner] = useState('');
-  const [formDeptProject, setFormDeptProject] = useState('');
-  
+  const [formFiscalYear, setFormFiscalYear] = useState('Jan 2026 - Dec 2026');
   const [formPeriod, setFormPeriod] = useState('Monthly');
-  const [formStartDate, setFormStartDate] = useState('2026-05-01');
-  const [formEndDate, setFormEndDate] = useState('2026-05-31');
-  const [formCurrency] = useState('GHS');
-  const [formAmount, setFormAmount] = useState('');
+  const [formIncomeAccounts, setFormIncomeAccounts] = useState<string[]>([]);
+  const [formExpenseAccounts, setFormExpenseAccounts] = useState<string[]>([]);
+  const [formIncludeEquity, setFormIncludeEquity] = useState(false);
 
-  const [formCategorySplits, setFormCategorySplits] = useState<{ category: string; amount: string }[]>([
-    { category: '', amount: '' }
-  ]);
-
-  const [formAlertThreshold, setFormAlertThreshold] = useState('80');
-  const [formNotifyOwner, setFormNotifyOwner] = useState(true);
-  const [formNotifyFinance, setFormNotifyFinance] = useState(true);
-  const [formNotes, setFormNotes] = useState('');
+  // Keep legacy fields used by save handler
+  const [formType] = useState<BudgetType>('Department');
+  const [formOwner] = useState('');
+  const [formDeptProject] = useState('');
+  const [formStartDate] = useState('2026-01-01');
+  const [formEndDate] = useState('2026-12-31');
+  const [formAmount] = useState('0');
+  const [formCategorySplits] = useState<{ category: string; amount: string }[]>([]);
+  const [formAlertThreshold] = useState('80');
+  const [formNotifyOwner] = useState(true);
+  const [formNotifyFinance] = useState(true);
+  const [formNotes] = useState('');
 
   // Selected Budget detail sub-tab state
   const [detailTab, setDetailTab] = useState<'overview' | 'categories' | 'expenses' | 'activity'>('overview');
@@ -722,79 +688,38 @@ export function Budgets({ activeColorBg, activeColorText }: BudgetsProps) {
 
   const selectedBudget = computedBudgets.find(b => b.id === selectedBudgetId);
 
-  // Dropdown helper options
-  const typeOptions: ComboOption[] = [
-    { value: 'Department', label: 'Department' },
-    { value: 'Project', label: 'Project' },
-    { value: 'Company-wide', label: 'Company-wide' }
+  // (Options kept for potential future use)
+
+  // Account helpers for new budget form
+  const INCOME_ACCOUNT_OPTIONS = [
+    'Sales Revenue', 'Service Revenue', 'Interest Income', 'Other Income'
+  ];
+  const EXPENSE_ACCOUNT_OPTIONS = [
+    'Cost of Goods Sold', 'Salaries & Wages', 'Rent & Utilities', 'Marketing & Advertising',
+    'Professional Fees', 'Depreciation', 'Travel & Entertainment', 'Other Expenses'
   ];
 
-  const ownerOptions: ComboOption[] = OWNERS.map(o => ({ value: o, label: o }));
-  const deptOptions: ComboOption[] = DEPARTMENTS_PROJECTS.map(d => ({ value: d, label: d }));
-  const categoryOptions: ComboOption[] = BUDGET_CATEGORIES.map(c => ({ value: c, label: c }));
-
-  const periodOptions: ComboOption[] = [
-    { value: 'Monthly', label: 'Monthly' },
-    { value: 'Quarterly', label: 'Quarterly' },
-    { value: 'Yearly', label: 'Yearly' },
-    { value: 'Custom', label: 'Custom' }
-  ];
-
-  const alertOptions: ComboOption[] = [
-    { value: '70', label: '70% Limit Warning' },
-    { value: '80', label: '80% Limit Warning' },
-    { value: '90', label: '90% Limit Warning' },
-    { value: '100', label: '100% Limit Warning' }
-  ];
-
-  // Allocation calculations for Step 3
-  const totalBudgetVal = parseFloat(formAmount) || 0;
-  const totalAllocatedVal = formCategorySplits.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
-  const remainingAllocatedVal = totalBudgetVal - totalAllocatedVal;
-
-  const handleAddFormCategory = () => {
-    setFormCategorySplits([...formCategorySplits, { category: '', amount: '' }]);
-  };
-
-  const handleRemoveFormCategory = (idx: number) => {
-    setFormCategorySplits(formCategorySplits.filter((_, i) => i !== idx));
-  };
-
-  const handleUpdateFormCategory = (idx: number, field: 'category' | 'amount', val: string) => {
-    const updated = [...formCategorySplits];
-    updated[idx] = { ...updated[idx], [field]: val };
-    setFormCategorySplits(updated);
+  const toggleAccount = (
+    list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, account: string
+  ) => {
+    setList(list.includes(account) ? list.filter(a => a !== account) : [...list, account]);
   };
 
   const handleOpenNewBudgetModal = () => {
-    setWizardStep(1);
     setFormName('');
-    setFormType('Department');
-    setFormOwner('');
-    setFormDeptProject('');
+    setFormFiscalYear('Jan 2026 - Dec 2026');
     setFormPeriod('Monthly');
-    setFormStartDate('2026-05-01');
-    setFormEndDate('2026-05-31');
-    setFormAmount('');
-    setFormCategorySplits([{ category: '', amount: '' }]);
-    setFormAlertThreshold('80');
-    setFormNotifyOwner(true);
-    setFormNotifyFinance(true);
-    setFormNotes('');
+    setFormIncomeAccounts([]);
+    setFormExpenseAccounts([]);
+    setFormIncludeEquity(false);
     setIsNewModalOpen(true);
   };
 
   const handleSaveBudget = (status: 'Draft' | 'Active') => {
-    if (!formName || !formAmount) return;
+    if (!formName) return;
 
     const nextId = `BGT-00${budgets.length + 1}`;
-    const periodString = formPeriod === 'Custom' 
-      ? `${formStartDate} to ${formEndDate}`
-      : formPeriod === 'Monthly' 
-      ? 'May 2026' 
-      : formPeriod === 'Quarterly' 
-      ? 'Q2 2026' 
-      : '2026';
+    const periodString = `${formPeriod} · ${formFiscalYear}`;
 
     const notify: string[] = [];
     if (formNotifyOwner) notify.push('Budget Owner');
@@ -1544,7 +1469,7 @@ export function Budgets({ activeColorBg, activeColorText }: BudgetsProps) {
 
                             {/* Dropdown Action Menu */}
                             {activeRowMenuId === b.id && (
-                              <div className="absolute right-6 top-10 z-30 w-44 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl shadow-slate-200/80 text-left">
+                              <div className="absolute right-6 top-10 z-30 w-44 rounded-xl border border-slate-200 bg-white py-1.5 text-left">
                                 <button
                                   onClick={() => { setSelectedBudgetId(b.id); setDetailTab('overview'); setActiveRowMenuId(null); }}
                                   className="flex w-full items-center px-4 py-2 text-[12px] font-semibold text-slate-700 hover:bg-slate-50"
@@ -1618,34 +1543,14 @@ export function Budgets({ activeColorBg, activeColorText }: BudgetsProps) {
         </div>
       )}
 
-      {/* ── NEW BUDGET WIZARD MODAL ── */}
+      {/* ── NEW BUDGET MODAL ── */}
       {isNewModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 backdrop-blur-[8px] p-4">
-          <div className="w-full max-w-xl rounded-[24px] border border-slate-200 bg-white shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-in zoom-in-95">
-            
-            {/* Modal Header with wizard indicator */}
-            <div className="flex items-start justify-between border-b border-slate-200 bg-gradient-to-br from-blue-50/50 to-white px-6 py-5">
-              <div className="flex items-start gap-3.5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md shadow-blue-500/20 text-white font-bold text-md">
-                  {wizardStep}/5
-                </div>
-                <div>
-                  <h2 className="text-[17px] font-black tracking-tight text-slate-900">
-                    {wizardStep === 1 && 'Step 1: Budget Details'}
-                    {wizardStep === 2 && 'Step 2: Period & Amount'}
-                    {wizardStep === 3 && 'Step 3: Budget Categories'}
-                    {wizardStep === 4 && 'Step 4: Alerts'}
-                    {wizardStep === 5 && 'Step 5: Review Budget'}
-                  </h2>
-                  <p className="mt-0.5 text-[12px] font-medium text-slate-500">
-                    {wizardStep === 1 && 'Set basic details, type and owners'}
-                    {wizardStep === 2 && 'Define period, dates and total amounts'}
-                    {wizardStep === 3 && 'Split total budget among departments or spending items'}
-                    {wizardStep === 4 && 'Set up automated limits warning thresholds'}
-                    {wizardStep === 5 && 'Confirm all budget allocations and details'}
-                  </p>
-                </div>
-              </div>
+          <div className="w-full max-w-2xl rounded-[20px] border border-slate-200 bg-[#F4F6F8] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+
+            {/* Modal Header */}
+            <div className="flex items-center justify-between bg-white border-b border-slate-200 px-7 py-5">
+              <h2 className="text-[18px] font-bold text-slate-900 tracking-tight">New Budget</h2>
               <button
                 onClick={() => setIsNewModalOpen(false)}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-all"
@@ -1654,330 +1559,257 @@ export function Budgets({ activeColorBg, activeColorText }: BudgetsProps) {
               </button>
             </div>
 
-            {/* Modal Form content */}
-            <div className="flex-1 overflow-y-auto px-6 py-5">
-              
-              {/* STEP 1: Details */}
-              {wizardStep === 1 && (
-                <div className="flex flex-col gap-4">
-                  <FormInput
-                    label="Budget Name"
+            {/* Form Body */}
+            <div className="flex-1 overflow-y-auto">
+
+              {/* Name */}
+              <div className="flex items-center border-b border-slate-200 bg-white">
+                <label className="w-52 shrink-0 px-7 py-4 text-[13px] font-semibold text-[#C0392B]">
+                  Name<span className="text-[#C0392B]">*</span>
+                </label>
+                <div className="flex-1 pr-6 py-3">
+                  <input
+                    id="budget-name-input"
+                    type="text"
                     value={formName}
-                    onChange={setFormName}
-                    placeholder="e.g. Marketing Campaign Budget"
-                    required
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder=""
+                    className="w-full rounded-md border border-blue-400 bg-white px-3 py-2 text-[13px] text-slate-800 font-medium outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
                   />
+                </div>
+              </div>
 
-                  <ComboSelect
-                    label="Budget Type"
-                    value={formType}
-                    onChange={(v) => setFormType(v as BudgetType)}
-                    options={typeOptions}
-                    placeholder="Select budget type"
-                    required
-                  />
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <ComboSelect
-                      label="Owner / Responsible Lead"
-                      value={formOwner}
-                      onChange={setFormOwner}
-                      options={ownerOptions}
-                      placeholder="Select budget owner"
-                      required
-                    />
-
-                    <ComboSelect
-                      label="Department / Project"
-                      value={formDeptProject}
-                      onChange={setFormDeptProject}
-                      options={deptOptions}
-                      placeholder="Select department/project"
-                      required
-                    />
+              {/* Fiscal Year */}
+              <div className="flex items-center border-b border-slate-200 bg-white">
+                <label className="w-52 shrink-0 px-7 py-4 text-[13px] font-semibold text-[#C0392B]">
+                  Fiscal Year<span className="text-[#C0392B]">*</span>
+                </label>
+                <div className="flex-1 pr-6 py-3">
+                  <div className="relative">
+                    <select
+                      id="budget-fiscal-year"
+                      value={formFiscalYear}
+                      onChange={(e) => setFormFiscalYear(e.target.value)}
+                      className="w-full appearance-none rounded-md border border-slate-300 bg-white px-3 py-2 pr-9 text-[13px] text-slate-800 font-medium outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer"
+                    >
+                      <option value="Jan 2026 - Dec 2026">Jan 2026 - Dec 2026</option>
+                      <option value="Jan 2027 - Dec 2027">Jan 2027 - Dec 2027</option>
+                      <option value="Jul 2025 - Jun 2026">Jul 2025 - Jun 2026</option>
+                      <option value="Jul 2026 - Jun 2027">Jul 2026 - Jun 2027</option>
+                    </select>
+                    <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* STEP 2: Period & Amount */}
-              {wizardStep === 2 && (
-                <div className="flex flex-col gap-4">
-                  <ComboSelect
-                    label="Budget Period"
-                    value={formPeriod}
-                    onChange={setFormPeriod}
-                    options={periodOptions}
-                    placeholder="Select budget period"
-                    required
-                  />
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormInput
-                      label="Start Date"
-                      value={formStartDate}
-                      onChange={setFormStartDate}
-                      type="date"
-                      activeColorText={activeColorText}
-                      required
-                    />
-
-                    <FormInput
-                      label="End Date"
-                      value={formEndDate}
-                      onChange={setFormEndDate}
-                      type="date"
-                      activeColorText={activeColorText}
-                      required
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="flex flex-col gap-1.5 col-span-1">
-                      <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Currency</label>
-                      <input
-                        type="text"
-                        value={formCurrency}
-                        disabled
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[13px] font-bold text-slate-500 cursor-not-allowed outline-none"
-                      />
-                    </div>
-
-                    <div className="col-span-2">
-                      <FormInput
-                        label="Budget Amount"
-                        value={formAmount}
-                        onChange={setFormAmount}
-                        placeholder="20,000.00"
-                        prefix="GHS"
-                        required
-                      />
-                    </div>
+              {/* Budget Period */}
+              <div className="flex items-center border-b border-slate-200 bg-white">
+                <label className="w-52 shrink-0 px-7 py-4 text-[13px] font-semibold text-[#C0392B]">
+                  Budget Period<span className="text-[#C0392B]">*</span>
+                </label>
+                <div className="flex-1 pr-6 py-3">
+                  <div className="relative">
+                    <select
+                      id="budget-period-select"
+                      value={formPeriod}
+                      onChange={(e) => setFormPeriod(e.target.value)}
+                      className="w-full appearance-none rounded-md border border-slate-300 bg-white px-3 py-2 pr-9 text-[13px] text-slate-800 font-medium outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer"
+                    >
+                      <option value="Monthly">Monthly</option>
+                      <option value="Quarterly">Quarterly</option>
+                      <option value="Yearly">Yearly</option>
+                    </select>
+                    <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* STEP 3: Categories */}
-              {wizardStep === 3 && (
-                <div className="flex flex-col gap-4">
-                  <div className="flex justify-between items-center text-xs font-bold text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-4">
-                    <div>
-                      <div>Total Budget Amount: <span className="text-slate-800 font-extrabold">GHS {totalBudgetVal.toLocaleString()}</span></div>
-                      <div className="mt-1 text-[11px] text-slate-400">Allocated Split: GHS {totalAllocatedVal.toLocaleString()}</div>
+              {/* Income and Expense Accounts Section */}
+              <div className="mt-3 mx-0">
+                {/* Section label */}
+                <div className="px-7 py-2.5 bg-[#F4F6F8]">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Income and Expense Accounts</span>
+                </div>
+
+                {/* Income Accounts */}
+                <div className="bg-white border-t border-b border-slate-200">
+                  <div className="flex items-start">
+                    <div className="w-52 shrink-0 px-7 py-4">
+                      <span className="text-[13px] font-semibold text-slate-800">Income Accounts</span>
                     </div>
-                    <div>
-                      {remainingAllocatedVal === 0 ? (
-                        <span className="text-emerald-600 font-bold bg-emerald-50 px-2.5 py-1 rounded-lg ring-1 ring-emerald-500/20">Fully Split</span>
-                      ) : remainingAllocatedVal > 0 ? (
-                        <span className="text-amber-600 font-bold bg-amber-50 px-2.5 py-1 rounded-lg ring-1 ring-amber-500/20">
-                          GHS {remainingAllocatedVal.toLocaleString()} Left
-                        </span>
-                      ) : (
-                        <span className="text-rose-600 font-bold bg-rose-50 px-2.5 py-1 rounded-lg ring-1 ring-rose-500/20">
-                          Over Allocated: GHS {Math.abs(remainingAllocatedVal).toLocaleString()}
-                        </span>
+                    <div className="flex-1 pr-6 py-3">
+                      {/* Selected income accounts */}
+                      {formIncomeAccounts.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          {formIncomeAccounts.map((acc) => (
+                            <span
+                              key={acc}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-[11px] font-semibold text-blue-700"
+                            >
+                              {acc}
+                              <button
+                                type="button"
+                                onClick={() => toggleAccount(formIncomeAccounts, setFormIncomeAccounts, acc)}
+                                className="text-blue-400 hover:text-blue-700 transition-colors"
+                              >
+                                <X size={11} />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
                       )}
+                      {/* Add Accounts picker */}
+                      <div className="group relative">
+                        <button
+                          id="income-accounts-add"
+                          type="button"
+                          className="w-full flex items-center justify-center rounded-md border-2 border-dashed border-slate-300 bg-white py-2.5 text-[13px] font-semibold text-blue-600 hover:border-blue-400 hover:bg-blue-50/30 transition-all peer"
+                          onClick={() => {
+                            const el = document.getElementById('income-accounts-dropdown');
+                            if (el) el.classList.toggle('hidden');
+                          }}
+                        >
+                          Add Accounts
+                        </button>
+                        <div
+                          id="income-accounts-dropdown"
+                          className="hidden absolute left-0 top-full mt-1 z-20 w-full rounded-xl border border-slate-200 bg-white overflow-hidden"
+                        >
+                          {INCOME_ACCOUNT_OPTIONS.map((acc) => (
+                            <button
+                              key={acc}
+                              type="button"
+                              onClick={() => {
+                                toggleAccount(formIncomeAccounts, setFormIncomeAccounts, acc);
+                                document.getElementById('income-accounts-dropdown')?.classList.add('hidden');
+                              }}
+                              className={`w-full text-left px-4 py-2.5 text-[12px] font-medium transition-colors ${
+                                formIncomeAccounts.includes(acc)
+                                  ? 'bg-blue-50 text-blue-700 font-bold'
+                                  : 'text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              {acc}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mt-2">Split Budget Categories</div>
-                  <div className="flex flex-col gap-3">
-                    {formCategorySplits.map((item, idx) => (
-                      <div key={idx} className="flex items-end gap-3 bg-slate-50/50 p-3 rounded-xl border border-slate-200">
-                        <div className="flex-1">
-                          <ComboSelect
-                            label="Category"
-                            value={item.category}
-                            onChange={(val) => handleUpdateFormCategory(idx, 'category', val)}
-                            options={categoryOptions}
-                            placeholder="Select Category"
-                          />
+                  {/* Expense Accounts */}
+                  <div className="flex items-start border-t border-slate-100">
+                    <div className="w-52 shrink-0 px-7 py-4">
+                      <span className="text-[13px] font-semibold text-slate-800">Expense Accounts</span>
+                    </div>
+                    <div className="flex-1 pr-6 py-3">
+                      {/* Selected expense accounts */}
+                      {formExpenseAccounts.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          {formExpenseAccounts.map((acc) => (
+                            <span
+                              key={acc}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-[11px] font-semibold text-slate-700"
+                            >
+                              {acc}
+                              <button
+                                type="button"
+                                onClick={() => toggleAccount(formExpenseAccounts, setFormExpenseAccounts, acc)}
+                                className="text-slate-400 hover:text-slate-700 transition-colors"
+                              >
+                                <X size={11} />
+                              </button>
+                            </span>
+                          ))}
                         </div>
-                        <div className="w-40">
-                          <FormInput
-                            label="Amount"
-                            value={item.amount}
-                            onChange={(val) => handleUpdateFormCategory(idx, 'amount', val)}
-                            placeholder="0.00"
-                            prefix="GHS"
-                          />
+                      )}
+                      {/* Add Accounts picker */}
+                      <div className="relative">
+                        <button
+                          id="expense-accounts-add"
+                          type="button"
+                          className="w-full flex items-center justify-center rounded-md border-2 border-dashed border-slate-300 bg-white py-2.5 text-[13px] font-semibold text-blue-600 hover:border-blue-400 hover:bg-blue-50/30 transition-all"
+                          onClick={() => {
+                            const el = document.getElementById('expense-accounts-dropdown');
+                            if (el) el.classList.toggle('hidden');
+                          }}
+                        >
+                          Add Accounts
+                        </button>
+                        <div
+                          id="expense-accounts-dropdown"
+                          className="hidden absolute left-0 top-full mt-1 z-20 w-full rounded-xl border border-slate-200 bg-white overflow-hidden"
+                        >
+                          {EXPENSE_ACCOUNT_OPTIONS.map((acc) => (
+                            <button
+                              key={acc}
+                              type="button"
+                              onClick={() => {
+                                toggleAccount(formExpenseAccounts, setFormExpenseAccounts, acc);
+                                document.getElementById('expense-accounts-dropdown')?.classList.add('hidden');
+                              }}
+                              className={`w-full text-left px-4 py-2.5 text-[12px] font-medium transition-colors ${
+                                formExpenseAccounts.includes(acc)
+                                  ? 'bg-slate-100 text-slate-900 font-bold'
+                                  : 'text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              {acc}
+                            </button>
+                          ))}
                         </div>
-                        {formCategorySplits.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveFormCategory(idx)}
-                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-rose-500 hover:bg-rose-50 hover:border-rose-200 shadow-sm transition-all"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        )}
                       </div>
-                    ))}
+                    </div>
                   </div>
+                </div>
 
+                {/* Include Asset/Liability/Equity Toggle */}
+                <div className="px-7 py-4 bg-[#F4F6F8] flex items-center gap-2.5">
                   <button
+                    id="include-equity-toggle"
                     type="button"
-                    onClick={handleAddFormCategory}
-                    className="mt-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-white py-3 text-[12px] font-bold text-slate-500 hover:border-blue-500 hover:text-blue-600 transition-all cursor-pointer"
+                    onClick={() => setFormIncludeEquity(!formIncludeEquity)}
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+                      formIncludeEquity
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-blue-500 bg-white text-blue-500'
+                    }`}
                   >
-                    <Plus size={14} /> Add Category Split
+                    <Plus size={11} strokeWidth={3} />
                   </button>
+                  <span className="text-[13px] font-medium text-slate-700">
+                    Include Asset, Liability, and Equity Accounts in Budget
+                  </span>
                 </div>
-              )}
-
-              {/* STEP 4: Alerts */}
-              {wizardStep === 4 && (
-                <div className="flex flex-col gap-5">
-                  <ComboSelect
-                    label="Alert Me When Spending Reaches"
-                    value={formAlertThreshold}
-                    onChange={setFormAlertThreshold}
-                    options={alertOptions}
-                    placeholder="Select threshold percentage"
-                    required
-                  />
-
-                  <div className="flex flex-col gap-2 mt-2">
-                    <label className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Notify Recipients</label>
-                    <div className="flex flex-col gap-2 bg-slate-50 border border-slate-100 rounded-xl p-4">
-                      <label className="flex items-center gap-3 text-xs font-bold text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={formNotifyOwner}
-                          onChange={(e) => setFormNotifyOwner(e.target.checked)}
-                          className="h-4 w-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500"
-                        />
-                        <span>Budget Owner / Responsible Person</span>
-                      </label>
-
-                      <label className="flex items-center gap-3 text-xs font-bold text-slate-700 cursor-pointer border-t border-slate-200/60 pt-2 mt-1">
-                        <input
-                          type="checkbox"
-                          checked={formNotifyFinance}
-                          onChange={(e) => setFormNotifyFinance(e.target.checked)}
-                          className="h-4 w-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500"
-                        />
-                        <span>Finance Manager / Accounting Coordinator</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <FormTextarea
-                    label="Notes / Comments"
-                    value={formNotes}
-                    onChange={setFormNotes}
-                    placeholder="Optional description/notes for the budget setup justification..."
-                    rows={3}
-                  />
-                </div>
-              )}
-
-              {/* STEP 5: Review */}
-              {wizardStep === 5 && (
-                <div className="flex flex-col gap-5">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col gap-4">
-                    <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest border-b border-slate-100 pb-2">Plan Details</h3>
-                    <div className="grid grid-cols-2 gap-y-4 text-xs font-semibold">
-                      <div>
-                        <span className="text-slate-400 block uppercase text-[10px] tracking-widest font-bold">Budget Name</span>
-                        <span className="text-slate-800 font-bold mt-1 block">{formName}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block uppercase text-[10px] tracking-widest font-bold">Budget Type</span>
-                        <span className="text-slate-800 mt-1 block">{formType}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block uppercase text-[10px] tracking-widest font-bold">Period / Dates</span>
-                        <span className="text-slate-800 mt-1 block">May 2026 ({formStartDate} to {formEndDate})</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block uppercase text-[10px] tracking-widest font-bold">Total Budget Amount</span>
-                        <span className="text-slate-800 font-black text-sm text-blue-600 mt-0.5 block">GHS {totalBudgetVal.toLocaleString()}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block uppercase text-[10px] tracking-widest font-bold">Owner Lead</span>
-                        <span className="text-slate-800 mt-1 block">{formOwner || 'Not Assigned'}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block uppercase text-[10px] tracking-widest font-bold">Alert Trigger</span>
-                        <span className="text-amber-600 font-bold mt-1 block">{formAlertThreshold}% Threshold Warning</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {formCategorySplits.filter(c => c.category && c.amount).length > 0 && (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col gap-3">
-                      <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest border-b border-slate-100 pb-2">Allocated Categories Split</h3>
-                      <div className="flex flex-col gap-2 divide-y divide-slate-100 max-h-40 overflow-y-auto pr-1">
-                        {formCategorySplits.filter(c => c.category && c.amount).map((cat, idx) => (
-                          <div key={idx} className="flex justify-between items-center text-xs font-semibold pt-2 first:pt-0">
-                            <span className="text-slate-700">{cat.category}</span>
-                            <span className="text-slate-900 font-black">GHS {parseFloat(cat.amount).toLocaleString()}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+              </div>
 
             </div>
 
-            {/* Modal Footer Controls */}
-            <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4.5 bg-slate-50/50">
-              
-              {/* Back controls */}
-              {wizardStep > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setWizardStep(wizardStep - 1)}
-                  className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-[12px] font-bold text-slate-600 hover:bg-slate-100 transition-all shadow-sm"
-                >
-                  Previous Step
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsNewModalOpen(false)}
-                  className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-[12px] font-bold text-slate-600 hover:bg-slate-100 transition-all"
-                >
-                  Cancel
-                </button>
-              )}
-
-              {/* Next/Save controls */}
-              <div className="flex items-center gap-3">
-                {wizardStep < 5 ? (
-                  <button
-                    type="button"
-                    disabled={
-                      (wizardStep === 1 && (!formName || !formType)) ||
-                      (wizardStep === 2 && !formAmount)
-                    }
-                    onClick={() => setWizardStep(wizardStep + 1)}
-                    className={`rounded-xl ${activeColorBg} px-6 py-2.5 text-[12px] font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
-                  >
-                    Continue
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => handleSaveBudget('Draft')}
-                      className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-[12px] font-bold text-slate-700 hover:bg-slate-100 transition-all shadow-sm"
-                    >
-                      Save as Draft
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSaveBudget('Active')}
-                      className={`rounded-xl bg-emerald-600 px-6 py-2.5 text-[12px] font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.98] transition-all`}
-                    >
-                      Activate Budget
-                    </button>
-                  </>
-                )}
-              </div>
-
+            {/* Modal Footer */}
+            <div className="flex items-center justify-end gap-3 border-t border-slate-200 bg-white px-7 py-4">
+              <button
+                type="button"
+                onClick={() => setIsNewModalOpen(false)}
+                className="rounded-lg border border-slate-200 bg-white px-5 py-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveBudget('Draft')}
+                className="rounded-lg border border-slate-200 bg-white px-5 py-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-100 transition-all shadow-sm"
+              >
+                Save as Draft
+              </button>
+              <button
+                id="activate-budget-btn"
+                type="button"
+                onClick={() => handleSaveBudget('Active')}
+                disabled={!formName}
+                className={`rounded-lg ${activeColorBg} px-6 py-2 text-[13px] font-bold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                Activate Budget
+              </button>
             </div>
 
           </div>

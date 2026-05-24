@@ -11,7 +11,6 @@ interface RecordPaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   activeColorBg: string;
-  activeColorText: string;
 }
 
 const clientOptions: ComboOption[] = [
@@ -37,7 +36,7 @@ const methodOptions: ComboOption[] = [
   { value: 'Cheque', label: 'Cheque' },
 ];
 
-export function RecordPaymentModal({ isOpen, onClose, activeColorBg, activeColorText }: RecordPaymentModalProps) {
+export function RecordPaymentModal({ isOpen, onClose, activeColorBg }: RecordPaymentModalProps) {
   const [client, setClient] = useState('');
   const [invoice, setInvoice] = useState('');
   const [amount, setAmount] = useState('');
@@ -130,7 +129,6 @@ export function RecordPaymentModal({ isOpen, onClose, activeColorBg, activeColor
                 value={date}
                 onChange={setDate}
                 type="date"
-                activeColorText={activeColorText}
                 required
               />
             </div>

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Plus } from 'lucide-react';
+import { ZohoInvoiceModal } from './ZohoInvoiceModal';
 
 interface InvoicesProps {
   invoiceTab: string;
@@ -15,7 +16,7 @@ interface InvoicesProps {
  * Invoices - List, filter, and manage client invoices.
  * Extracted from the monolith dashboard page.
  */
-export function Invoices({ invoiceTab, setInvoiceTab, onSelectInvoice, setIsNewInvoiceOpen }: InvoicesProps) {
+export function Invoices({ invoiceTab, setInvoiceTab, onSelectInvoice, isNewInvoiceOpen, setIsNewInvoiceOpen }: InvoicesProps) {
   const tabs = [
     { id: 'all', label: 'All Invoices' },
     { id: 'drafts', label: 'Drafts' },
@@ -26,9 +27,9 @@ export function Invoices({ invoiceTab, setInvoiceTab, onSelectInvoice, setIsNewI
   ];
 
   const invoices = [
-    { no: 'INV-00021', client: 'Ghana Shippers Authority', amount: 'GHS 12,000', status: 'Sent' },
-    { no: 'INV-00022', client: 'Pharmacy Council', amount: 'GHS 8,500', status: 'Paid' },
-    { no: 'INV-00023', client: 'GRA Demo Project', amount: 'USD 2,000', status: 'Overdue' },
+    { no: 'INV-00021', client: 'Ghana Shippers Authority', amount: 'GHS 12,000', dueDate: '2026-06-15', status: 'Sent' },
+    { no: 'INV-00022', client: 'Pharmacy Council', amount: 'GHS 8,500', dueDate: '2026-06-20', status: 'Paid' },
+    { no: 'INV-00023', client: 'GRA Demo Project', amount: 'USD 2,000', dueDate: '2026-05-30', status: 'Overdue' },
   ];
 
   return (
@@ -77,6 +78,7 @@ export function Invoices({ invoiceTab, setInvoiceTab, onSelectInvoice, setIsNewI
                 <th className="px-6 py-4">Invoice No.</th>
                 <th className="px-6 py-4">Client</th>
                 <th className="px-6 py-4">Amount</th>
+                <th className="px-6 py-4">Due Date</th>
                 <th className="px-6 py-4">Status</th>
               </tr>
             </thead>
@@ -90,12 +92,16 @@ export function Invoices({ invoiceTab, setInvoiceTab, onSelectInvoice, setIsNewI
                   <td className="px-6 py-4 font-bold text-slate-900">{inv.no}</td>
                   <td className="px-6 py-4 font-semibold text-slate-700">{inv.client}</td>
                   <td className="px-6 py-4 font-bold text-slate-900">{inv.amount}</td>
+                  <td className="px-6 py-4 font-medium text-slate-500">{inv.dueDate}</td>
                   <td className="px-6 py-4 font-medium text-slate-500">{inv.status}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {isNewInvoiceOpen && (
+          <ZohoInvoiceModal onClose={() => setIsNewInvoiceOpen(false)} />
+        )}
       </div>
     </div>
   );

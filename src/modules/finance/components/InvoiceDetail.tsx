@@ -208,7 +208,7 @@ export function InvoiceDetail({ invoiceId, onBack, activeColorBg = 'bg-[#007fff]
                 <MoreHorizontal size={15} />
               </button>
               {moreOpen && (
-                <div className="absolute right-0 top-10 z-50 w-44 rounded-xl border border-[#E4EAF3] bg-white py-1.5 shadow-xl shadow-slate-200/60">
+                <div className="absolute right-0 top-10 z-50 w-44 rounded-xl border border-[#E4EAF3] bg-white py-1.5">
                   {[
                     { icon: <Copy size={13} />, label: 'Duplicate' },
                     { icon: <Printer size={13} />, label: 'Print' },
